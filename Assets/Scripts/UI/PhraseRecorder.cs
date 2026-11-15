@@ -25,11 +25,11 @@ namespace Assets.Scripts.UI
         public Observable<RecordingState> State => _state;
 
         /// <summary>
-        /// 再生できるか。録音中は、これから上書きされるクリップを聴くことになるため押させない。
+        /// 再生できるか。録音済みのフレーズがあり、状態が聞き返しを許すとき。
         /// </summary>
         public Observable<bool> CanPlay =>
             _recordedPhrase.CombineLatest(_state, (phrase, state) =>
-                phrase != null && state != RecordingState.Recording);
+                phrase != null && state.CanReplay);
 
         private readonly Subject<Unit> _onMicAccessFailed = new();
         public Observable<Unit> OnMicAccessFailed => _onMicAccessFailed;
@@ -54,19 +54,17 @@ namespace Assets.Scripts.UI
 
         public void ToggleRecording()
         {
-            if (_state.Value == RecordingState.Disabled)
-            {
-                if (!_capture.Open())
-                {
-                    _onMicAccessFailed.OnNext(Unit.Default);
-                    return;
-                }
-                _state.Value = RecordingState.Standby;
-                return;
-            }
+            _state.Value = _state.Value.Toggle(openMic: OpenMic, closeMic: _capture.Close);
+        }
 
-            _capture.Close();
-            _state.Value = RecordingState.Disabled;
+        private bool OpenMic()
+        {
+            if (_capture.Open())
+            {
+                return true;
+            }
+            _onMicAccessFailed.OnNext(Unit.Default);
+            return false;
         }
 
         private void Awake()
@@ -99,14 +97,14 @@ namespace Assets.Scripts.UI
         /// </summary>
         private void StartPhrase()
         {
-            if (_state.Value == RecordingState.Disabled)
-            {
-                return;
-            }
+            _state.Value = _state.Value.BeginPhrase(onBegin: MarkPhraseStart);
+        }
+
+        private void MarkPhraseStart()
+        {
             // 前の再生の「待機へ戻す」予約が残っていると、この録音中が待機で上書きされるため取り消す
             CancelSessionEnd();
             _phraseStart = _capture.MarkStart();
-            _state.Value = RecordingState.Recording;
         }
 
         /// <summary>
@@ -115,11 +113,7 @@ namespace Assets.Scripts.UI
         /// </summary>
         private void EndPhrase(PlayedPhrase phrase)
         {
-            if (_state.Value != RecordingState.Recording)
-            {
-                return;
-            }
-            StartCoroutine(CaptureAfterTail(_phraseStart, phrase));
+            _state.Value.EndPhrase(onCapture: () => StartCoroutine(CaptureAfterTail(_phraseStart, phrase)));
         }
 
         // 切り出せなかったときは録音済みの中身を触らない（直前のフレーズを残す）。
@@ -151,12 +145,8 @@ namespace Assets.Scripts.UI
             yield return new WaitForSeconds(RecordingRules.CaptureTailSec);
 
             _sessionEndRoutine = null;
-            // 待っている間に録音を切られていたら、待機に戻さない
-            if (_state.Value == RecordingState.Disabled)
-            {
-                yield break;
-            }
-            _state.Value = RecordingState.Standby;
+            // 待っている間に録音を切られていたら、待機には戻らない（状態側が判断する）
+            _state.Value = _state.Value.EndSession();
         }
 
         // 予約中の「待機へ戻す」を取り消す。

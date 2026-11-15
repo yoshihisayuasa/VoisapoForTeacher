@@ -50,20 +50,31 @@ namespace Assets.Scripts.UI
         private void ApplyState(RecordingState state)
         {
             StopBlink();
-            _disabledGuide.SetActive(state == RecordingState.Disabled);
-            _standbyGuide.SetActive(state == RecordingState.Standby);
-            switch (state)
-            {
-                case RecordingState.Disabled:
-                    _recordToggleButton.image.color = DisabledColor;
-                    break;
-                case RecordingState.Standby:
-                    _recordToggleButton.image.color = StandbyColor;
-                    break;
-                case RecordingState.Recording:
-                    _blinkCoroutine = StartCoroutine(Blink());
-                    break;
-            }
+            state.Describe(
+                onDisabled: ShowDisabled,
+                onStandby: ShowStandby,
+                onRecording: ShowRecording);
+        }
+
+        private void ShowDisabled()
+        {
+            _disabledGuide.SetActive(true);
+            _standbyGuide.SetActive(false);
+            _recordToggleButton.image.color = DisabledColor;
+        }
+
+        private void ShowStandby()
+        {
+            _disabledGuide.SetActive(false);
+            _standbyGuide.SetActive(true);
+            _recordToggleButton.image.color = StandbyColor;
+        }
+
+        private void ShowRecording()
+        {
+            _disabledGuide.SetActive(false);
+            _standbyGuide.SetActive(false);
+            _blinkCoroutine = StartCoroutine(Blink());
         }
 
         private IEnumerator Blink()
