@@ -63,12 +63,12 @@ namespace Assets.Scripts.UI.Piano
             LayoutRebuilder.ForceRebuildLayoutImmediate(keyboard);
 
             var keys = GetComponentsInChildren<PianoKeyUI>(true)
-                .OrderBy(key => (int)key.NoteEnum)
+                .OrderBy(key => key.Note)
                 .ToArray();
 
             for (int i = 0; i < keys.Length; i++)
             {
-                if (!new PianoNote(keys[i].NoteEnum).IsSharp)
+                if (!keys[i].IsSharp)
                 {
                     continue;
                 }

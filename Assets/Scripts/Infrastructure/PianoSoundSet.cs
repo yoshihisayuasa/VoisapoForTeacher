@@ -30,7 +30,7 @@ namespace Assets.Scripts.Infrastructure
         [Tooltip("音量係数（1.0=変更なし）")]
         private float _volumeMultiplier = 1f;
 
-        private Dictionary<PianoNoteEnum, AudioClip> _clipDict;
+        private Dictionary<PianoNote, AudioClip> _clipDict;
 
         public string SetName => _setName;
 
@@ -43,17 +43,17 @@ namespace Assets.Scripts.Infrastructure
 
         private void RebuildDict()
         {
-            _clipDict = new Dictionary<PianoNoteEnum, AudioClip>(_entries.Count);
+            _clipDict = new Dictionary<PianoNote, AudioClip>(_entries.Count);
             foreach (var entry in _entries)
             {
-                _clipDict[entry.Note] = entry.Clip;
+                _clipDict[new PianoNote(entry.Note)] = entry.Clip;
             }
         }
 
         /// <summary>
         /// 指定ノートのAudioClipを返す。未登録の場合はnull。
         /// </summary>
-        public AudioClip GetClip(PianoNoteEnum note)
+        public AudioClip GetClip(PianoNote note)
         {
             if (_clipDict == null) RebuildDict();
             _clipDict.TryGetValue(note, out var clip);

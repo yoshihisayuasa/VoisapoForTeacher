@@ -33,7 +33,9 @@ namespace Assets.Scripts.UI.Piano
         private enum RangeEdge { None, Min, Max }
 
 
-        public PianoNoteEnum NoteEnum => _keyEnum;
+        public PianoNote Note => new(_keyEnum);
+
+        public bool IsSharp => Note.IsSharp;
 
         private void Awake()
         {

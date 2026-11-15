@@ -20,7 +20,7 @@ namespace Assets.Scripts.UI.Piano
 
         private PianoKeyHighlighter _highlighter;
         private PianoKeyPlayback _playback;
-        private Dictionary<PianoNoteEnum, PianoKeyUI> _keyDict;
+        private Dictionary<PianoNote, PianoKeyUI> _keyDict;
 
         // キーボード操作・受信など、ポインタ以外からの押下／離鍵を注入するストリーム。
         private Subject<PianoNote> _keyClicks;
@@ -44,7 +44,7 @@ namespace Assets.Scripts.UI.Piano
         {
             foreach (var keyUI in _pianoKeys)
             {
-                keyUI.SwapAudioClip(soundSet.GetClip(keyUI.NoteEnum));
+                keyUI.SwapAudioClip(soundSet.GetClip(keyUI.Note));
             }
         }
 
@@ -59,10 +59,10 @@ namespace Assets.Scripts.UI.Piano
             }
             Instance = this;
 
-            _keyDict = new Dictionary<PianoNoteEnum, PianoKeyUI>(_pianoKeys.Count);
+            _keyDict = new Dictionary<PianoNote, PianoKeyUI>(_pianoKeys.Count);
             foreach (var key in _pianoKeys)
             {
-                _keyDict[key.NoteEnum] = key;
+                _keyDict[key.Note] = key;
             }
             _highlighter = new PianoKeyHighlighter(_keyDict);
             _playback = new PianoKeyPlayback(_keyDict);
@@ -246,7 +246,7 @@ namespace Assets.Scripts.UI.Piano
 
         private PianoKeyUI GetKeyUI(PianoNote pressedKey)
         {
-            return _keyDict[pressedKey.Note];
+            return _keyDict[pressedKey];
         }
 
         /// <summary>

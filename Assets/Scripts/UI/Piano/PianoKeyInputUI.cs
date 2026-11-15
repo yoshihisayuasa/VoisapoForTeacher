@@ -28,17 +28,17 @@ namespace Assets.Scripts.UI.Piano
 
         public void OnPointerDown(PointerEventData eventData)
         {
-            _onClickKeySubject.OnNext(new PianoNote(_keyUI.NoteEnum));
+            _onClickKeySubject.OnNext(_keyUI.Note);
         }
 
         public void OnPointerUp(PointerEventData eventData)
         {
-            _onPointerUpSubject.OnNext(new PianoNote(_keyUI.NoteEnum));
+            _onPointerUpSubject.OnNext(_keyUI.Note);
         }
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            _onPointerEnterSubject.OnNext(new PianoNote(_keyUI.NoteEnum));
+            _onPointerEnterSubject.OnNext(_keyUI.Note);
         }
 
         private void OnDestroy()

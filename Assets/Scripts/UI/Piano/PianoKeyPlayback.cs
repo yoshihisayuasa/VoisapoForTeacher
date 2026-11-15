@@ -9,11 +9,11 @@ namespace Assets.Scripts.UI.Piano
     /// </summary>
     public sealed class PianoKeyPlayback
     {
-        private readonly IReadOnlyDictionary<PianoNoteEnum, PianoKeyUI> _keys;
+        private readonly IReadOnlyDictionary<PianoNote, PianoKeyUI> _keys;
         private readonly HashSet<PianoNote> _playingKeys = new();
         private readonly HashSet<PianoNote> _coloredKeys = new();
 
-        public PianoKeyPlayback(IReadOnlyDictionary<PianoNoteEnum, PianoKeyUI> keys)
+        public PianoKeyPlayback(IReadOnlyDictionary<PianoNote, PianoKeyUI> keys)
         {
             _keys = keys;
         }
@@ -119,7 +119,7 @@ namespace Assets.Scripts.UI.Piano
 
         private PianoKeyUI GetKeyUI(PianoNote key)
         {
-            return _keys[key.Note];
+            return _keys[key];
         }
     }
 }

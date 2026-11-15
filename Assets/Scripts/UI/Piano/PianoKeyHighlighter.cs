@@ -9,11 +9,11 @@ namespace Assets.Scripts.UI.Piano
     /// </summary>
     public sealed class PianoKeyHighlighter
     {
-        private readonly IReadOnlyDictionary<PianoNoteEnum, PianoKeyUI> _keys;
+        private readonly IReadOnlyDictionary<PianoNote, PianoKeyUI> _keys;
         private PianoNote _selectedKey;
         private PianoKeyRange _highlightedRange;
 
-        public PianoKeyHighlighter(IReadOnlyDictionary<PianoNoteEnum, PianoKeyUI> keys)
+        public PianoKeyHighlighter(IReadOnlyDictionary<PianoNote, PianoKeyUI> keys)
         {
             _keys = keys;
         }
@@ -62,7 +62,7 @@ namespace Assets.Scripts.UI.Piano
 
         private PianoKeyUI GetKeyUI(PianoNote key)
         {
-            return _keys[key.Note];
+            return _keys[key];
         }
     }
 }
