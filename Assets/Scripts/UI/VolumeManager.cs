@@ -4,7 +4,8 @@ using UnityEngine;
 namespace Assets.Scripts.UI
 {
     /// <summary>
-    /// 音量管理クラス（シングルトン）
+    /// 音量管理クラス（シングルトン）。
+    /// ディスクへの書き込み（PlayerPrefs.Save）は AppInitializer が一時停止時にまとめて行う。
     /// </summary>
     public class VolumeManager
     {
@@ -24,7 +25,6 @@ namespace Assets.Scripts.UI
         {
             _volume = new Volume(value);
             PlayerPrefs.SetFloat(PrefsKey, _volume.Value);
-            PlayerPrefs.Save();
         }
     }
 }

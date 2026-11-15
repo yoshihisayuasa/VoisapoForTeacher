@@ -6,7 +6,8 @@ namespace Assets.Scripts.UI
 {
     /// <summary>
     /// ピアノ鍵盤の表示倍率の管理クラス（シングルトン）。
-    /// 倍率の唯一の情報源であり、端末への保存もここが担う。
+    /// 倍率の唯一の情報源であり、PlayerPrefs への反映もここが担う。
+    /// ディスクへの書き込み（PlayerPrefs.Save）は AppInitializer が一時停止時にまとめて行う。
     /// </summary>
     public sealed class PianoScaleManager
     {
@@ -27,10 +28,7 @@ namespace Assets.Scripts.UI
 
         public void SetScale(float value)
         {
-            _scale = new PianoScale(value);
-            PlayerPrefs.SetFloat(PrefsKey, _scale.Value);
-            PlayerPrefs.Save();
-            _scaleChanged.OnNext(_scale);
+            Apply(new PianoScale(value));
         }
 
         /// <summary>
@@ -38,7 +36,14 @@ namespace Assets.Scripts.UI
         /// </summary>
         public void Zoom(float delta)
         {
-            SetScale(_scale.Zoom(delta).Value);
+            Apply(_scale.Zoom(delta));
+        }
+
+        private void Apply(PianoScale scale)
+        {
+            _scale = scale;
+            PlayerPrefs.SetFloat(PrefsKey, _scale.Value);
+            _scaleChanged.OnNext(_scale);
         }
     }
 }
