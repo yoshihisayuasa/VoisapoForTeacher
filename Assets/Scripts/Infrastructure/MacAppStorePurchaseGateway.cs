@@ -147,7 +147,7 @@ namespace Assets.Scripts.Infrastructure
         private string LocalizedPriceOf(string productId)
         {
             var product = _controller.products.WithID(productId);
-            return product == null ? "--" : product.metadata.localizedPriceString;
+            return product?.metadata.localizedPriceString;
         }
 
         private static string ProductIdOf(SubscriptionPlan plan)

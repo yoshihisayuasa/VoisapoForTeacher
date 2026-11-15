@@ -6,16 +6,21 @@ namespace Assets.Scripts.Domain.ValueObjects
     /// </summary>
     public sealed class PlanPrices : ValueObject<PlanPrices>
     {
-        /// <summary>ストアへ問い合わせできなかったときの表示。</summary>
-        public static PlanPrices Unavailable { get; } = new PlanPrices("--", "--");
+        /// <summary>価格を取得できなかったプランの表示。</summary>
+        private const string UnavailableText = "--";
+
+        /// <summary>ストアへ問い合わせできなかったとき。</summary>
+        public static PlanPrices Unavailable { get; } = new PlanPrices(null, null);
 
         private readonly string _monthly;
         private readonly string _yearly;
 
+        /// <param name="monthly">月額の価格。取得できなかった場合は null。</param>
+        /// <param name="yearly">年額の価格。取得できなかった場合は null。</param>
         public PlanPrices(string monthly, string yearly)
         {
-            _monthly = monthly;
-            _yearly = yearly;
+            _monthly = monthly ?? UnavailableText;
+            _yearly = yearly ?? UnavailableText;
         }
 
         public string PriceOf(SubscriptionPlan plan)

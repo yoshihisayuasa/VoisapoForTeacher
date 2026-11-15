@@ -148,7 +148,7 @@ namespace Assets.Scripts.Infrastructure
         {
             return products.TryGetValue(storeId, out var product)
                 ? product.Price.FormattedPrice
-                : "--";
+                : null;
         }
 #endif
     }
