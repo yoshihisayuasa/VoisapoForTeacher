@@ -67,16 +67,6 @@ namespace Assets.Scripts.UI.Piano
 
             float normalized = (newScrollable > 0f) ? desiredLeft / newScrollable : 0f;
             _scrollRect.horizontalNormalizedPosition = normalized;
-
-        }
-        public void ZoomIn(float step = 0.1f)
-        {
-            PianoScaleManager.Instance.ZoomIn(step);
-        }
-
-        public void ZoomOut(float step = 0.1f)
-        {
-            PianoScaleManager.Instance.ZoomOut(step);
         }
     }
 }

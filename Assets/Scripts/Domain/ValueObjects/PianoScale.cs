@@ -21,21 +21,13 @@ namespace Assets.Scripts.Domain.ValueObjects
         }
 
         /// <summary>
-        /// 現在の倍率に増減を加えた新しい倍率を返す（結果は Min〜Max に丸められる）。
+        /// 現在の倍率を e^delta 倍した新しい倍率を返す（結果は Min〜Max に丸められる）。
+        /// 掛け算なので、今の倍率に関係なく同じ delta なら同じ割合で拡大縮小する。
+        /// また +delta と -delta で元の倍率に戻る。delta が小さければ約 (1 + delta) 倍。
         /// </summary>
         public PianoScale Zoom(float delta)
         {
-            return new PianoScale(Value + delta);
-        }
-
-        public PianoScale ZoomIn(float step)
-        {
-            return new PianoScale(Value * (1f + step));
-        }
-
-        public PianoScale ZoomOut(float step)
-        {
-            return new PianoScale(Value / (1f + step));
+            return new PianoScale(Value * MathF.Exp(delta));
         }
 
         protected override bool EqualsCore(PianoScale other) => Value.Equals(other.Value);

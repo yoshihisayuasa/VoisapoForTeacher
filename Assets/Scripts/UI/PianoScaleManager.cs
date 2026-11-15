@@ -40,15 +40,5 @@ namespace Assets.Scripts.UI
         {
             SetScale(_scale.Zoom(delta).Value);
         }
-
-        public void ZoomIn(float step)
-        {
-            SetScale(_scale.ZoomIn(step).Value);
-        }
-
-        public void ZoomOut(float step)
-        {
-            SetScale(_scale.ZoomOut(step).Value);
-        }
     }
 }
