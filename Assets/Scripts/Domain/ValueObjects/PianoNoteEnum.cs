@@ -1,8 +1,14 @@
 namespace Assets.Scripts.Domain.ValueObjects
 {
+    /// <summary>
+    /// 鍵盤の音。PianoNote は次の並びを前提にしているので、守ること。
+    /// ・値 0 が C で、そこから半音ずつ切れ目なく並ぶ（黒鍵判定やインターバル計算が依存）
+    /// ・名前は「音名1文字＋オクターブ1桁（＋Sharp）」（画面表示と音源ファイル名が依存）
+    /// ・番号はシーンやアセットに int で保存されている。先頭への追加や途中への挿入は
+    ///   保存済みの番号をずらして鍵盤・音源の対応を壊すので、追加は末尾に限る
+    /// </summary>
     public enum PianoNoteEnum
     {
-        None = -1,
         C2,
         C2Sharp,
         D2,

@@ -43,8 +43,6 @@ namespace Assets.Scripts.Editor
             int missing = 0;
             foreach (PianoNoteEnum note in System.Enum.GetValues(typeof(PianoNoteEnum)))
             {
-                if (note == PianoNoteEnum.None) continue;
-
                 // 音源ファイルは音名表記（C#2.ogg）で置く。
                 var fileName = new PianoNote(note).DisplayText;
                 var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{relativeFolderPath}/{fileName}{".ogg"}")
