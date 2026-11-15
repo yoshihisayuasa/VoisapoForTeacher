@@ -43,11 +43,11 @@ namespace Assets.Scripts.UI
             source.clip = _clip;
             source.Play();
 
-            foreach (var note in _phrase.Notes)
+            foreach (var voicing in _phrase.Voicings)
             {
-                piano.Play(note.Key, isPlaySound: false);
-                yield return new WaitForSeconds(_bpm.SecondPerBeat * note.Beats);
-                piano.StopAndMarkPlayed(note.Key);
+                piano.Play(voicing.Key, isPlaySound: false);
+                yield return new WaitForSeconds(_bpm.SecondPerBeat * voicing.Beats);
+                piano.StopAndMarkPlayed(voicing.Key);
             }
 
             yield return new WaitWhile(() => source.isPlaying);
