@@ -61,8 +61,6 @@ namespace Assets.Scripts.Domain.ValueObjects
 
         private sealed class DisabledState : RecordingState
         {
-            public override string ToString() => nameof(Disabled);
-
             public override bool CanReplay => true;
 
             public override RecordingState Toggle(Func<bool> openMic, Action closeMic)
@@ -92,8 +90,6 @@ namespace Assets.Scripts.Domain.ValueObjects
 
         private sealed class StandbyState : RecordingState
         {
-            public override string ToString() => nameof(Standby);
-
             public override bool CanReplay => true;
 
             public override RecordingState Toggle(Func<bool> openMic, Action closeMic)
@@ -125,8 +121,6 @@ namespace Assets.Scripts.Domain.ValueObjects
 
         private sealed class CapturingState : RecordingState
         {
-            public override string ToString() => nameof(Recording);
-
             public override bool CanReplay => false;
 
             public override RecordingState Toggle(Func<bool> openMic, Action closeMic)
