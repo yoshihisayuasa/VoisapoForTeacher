@@ -11,7 +11,7 @@ namespace Assets.Scripts.Domain.ValueObjects
     /// ・Disabled --クリック（マイクを開けたとき）--> Standby。開けなければ Disabled のまま
     /// ・Standby / Recording --クリック--> Disabled
     /// ・Standby / Recording --メロディ開始--> Recording（自動転調では周ごとに録り直す）
-    /// ・Standby / Recording --再生終了（歌い終わりを待ったあと）--> Standby
+    /// ・Standby / Recording --再生終了--> Standby
     /// ・Disabled はメロディ開始・再生終了では変わらない
     /// ・録音デバイスの切り替えでは、どの状態からも Disabled に戻る（呼び出し側が Disabled を入れる）
     /// </summary>
@@ -52,7 +52,7 @@ namespace Assets.Scripts.Domain.ValueObjects
         public abstract void EndPhrase(Action onCapture);
 
         /// <summary>
-        /// 再生が終わり、歌い終わりも待ち終えた。次の状態を返す。
+        /// 再生が終わった。次の状態を返す。
         /// </summary>
         public abstract RecordingState EndSession();
 

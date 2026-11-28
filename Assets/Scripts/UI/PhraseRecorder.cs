@@ -38,7 +38,6 @@ namespace Assets.Scripts.UI
         public Observable<bool> IsPlaybackActive => _isPlaybackActive;
 
         private Coroutine _playbackRoutine;
-        private Coroutine _sessionEndRoutine;
 
         public void SelectDevice(string deviceName)
         {
@@ -97,18 +96,11 @@ namespace Assets.Scripts.UI
         /// </summary>
         private void StartPhrase()
         {
-            _state.Value = _state.Value.BeginPhrase(onBegin: MarkPhraseStart);
-        }
-
-        private void MarkPhraseStart()
-        {
-            // 前の再生の「待機へ戻す」予約が残っていると、この録音中が待機で上書きされるため取り消す
-            CancelSessionEnd();
-            _phraseStart = _capture.MarkStart();
+            _state.Value = _state.Value.BeginPhrase(onBegin: () => _phraseStart = _capture.MarkStart());
         }
 
         /// <summary>
-        /// 1フレーズを弾き終えた。Zoom 越しに遅れて届く歌い終わりまで待ってから切り出す。
+        /// 1フレーズを弾き終えた。Bluetooth スピーカーの遅れで後ろにずれる歌い終わりまで待ってから切り出す。
         /// 起点はここで確定させて渡すため、待っている間に次のフレーズが始まっても影響しない。
         /// </summary>
         private void EndPhrase(PlayedPhrase phrase)
@@ -131,33 +123,13 @@ namespace Assets.Scripts.UI
         }
 
         /// <summary>
-        /// 再生が終わった。録音は待機に戻す。
-        /// 弾き終わりのあとも歌い終わりを待って録り続けているため、その間は録音中のまま見せる。
+        /// 再生が終わった。録音はすぐ待機に戻す。
+        /// 最後のフレーズは歌い終わりを待ってから切り出すため、その間（CaptureTailSec）は
+        /// 表示が待機でも裏では声を拾っている。短い間なので表示はそろえない。
         /// </summary>
         private void EndSession()
         {
-            CancelSessionEnd();
-            _sessionEndRoutine = StartCoroutine(StandbyAfterTail());
-        }
-
-        private IEnumerator StandbyAfterTail()
-        {
-            yield return new WaitForSeconds(RecordingRules.CaptureTailSec);
-
-            _sessionEndRoutine = null;
-            // 待っている間に録音を切られていたら、待機には戻らない（状態側が判断する）
             _state.Value = _state.Value.EndSession();
-        }
-
-        // 予約中の「待機へ戻す」を取り消す。
-        private void CancelSessionEnd()
-        {
-            if (_sessionEndRoutine == null)
-            {
-                return;
-            }
-            StopCoroutine(_sessionEndRoutine);
-            _sessionEndRoutine = null;
         }
 
         public void Play()
