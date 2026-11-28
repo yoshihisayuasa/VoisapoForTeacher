@@ -13,7 +13,8 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
 
         /// <summary>
         /// メロディを1回弾き終えたことを購読者へ通知する（録音はここまでを1フレーズとして切り出す）。
-        /// 自動転調では周ごとに呼ばれ、周の途中で止まった演奏では呼ばれない。
+        /// 自動転調では周ごとに呼ばれる。周の途中で止めたときも、止めたところで呼ばれる
+        /// （メロディパートを持つ種別。OnPlaybackFinished を参照）。
         /// </summary>
         void NotifyMelodyEnded();
 

@@ -1,18 +1,16 @@
 using Assets.Scripts.Domain.ValueObjects;
 using Assets.Scripts.UI.Modal;
 using R3;
-using System.Collections;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace Assets.Scripts.UI
 {
     public sealed class PhraseRecorderUI : MonoBehaviour
     {
-        private static readonly Color StandbyColor = AppColors.TeacherSide;
+        private static readonly Color EnabledColor = AppColors.TeacherSide;
         private static readonly Color DisabledColor = Color.white;
-        private static readonly Color RecordingDimColor = new(0.55f, 0.15f, 0.15f);
-        private const float BlinkIntervalSec = 0.5f;
 
         private static readonly LocalizedMessage MicAccessFailedBody = new(
             japanese: "マイクへのアクセスが許可されていません。OSのプライバシー設定を確認してください。",
@@ -21,9 +19,7 @@ namespace Assets.Scripts.UI
         [SerializeField] private Button _playButton;
         [SerializeField] private Button _recordToggleButton;
         [SerializeField] private GameObject _disabledGuide;
-        [SerializeField] private GameObject _standbyGuide;
-
-        private Coroutine _blinkCoroutine;
+        [SerializeField, FormerlySerializedAs("_standbyGuide")] private GameObject _enabledGuide;
 
         private void Start()
         {
@@ -32,7 +28,7 @@ namespace Assets.Scripts.UI
                 .AddTo(this);
 
             PhraseRecorder.Instance.State
-                .Subscribe(state => ApplyState(state))
+                .Subscribe(state => state.Describe(onDisabled: ShowDisabled, onEnabled: ShowEnabled))
                 .AddTo(this);
 
             PhraseRecorder.Instance.IsPlaybackActive
@@ -47,56 +43,18 @@ namespace Assets.Scripts.UI
             _recordToggleButton.onClick.AddListener(OnRecordToggleClicked);
         }
 
-        private void ApplyState(RecordingState state)
-        {
-            StopBlink();
-            state.Describe(
-                onDisabled: ShowDisabled,
-                onStandby: ShowStandby,
-                onRecording: ShowRecording);
-        }
-
         private void ShowDisabled()
         {
             _disabledGuide.SetActive(true);
-            _standbyGuide.SetActive(false);
+            _enabledGuide.SetActive(false);
             _recordToggleButton.image.color = DisabledColor;
         }
 
-        private void ShowStandby()
+        private void ShowEnabled()
         {
             _disabledGuide.SetActive(false);
-            _standbyGuide.SetActive(true);
-            _recordToggleButton.image.color = StandbyColor;
-        }
-
-        private void ShowRecording()
-        {
-            _disabledGuide.SetActive(false);
-            _standbyGuide.SetActive(false);
-            _blinkCoroutine = StartCoroutine(Blink());
-        }
-
-        private IEnumerator Blink()
-        {
-            var wait = new WaitForSeconds(BlinkIntervalSec);
-            while (true)
-            {
-                _recordToggleButton.image.color = StandbyColor;
-                yield return wait;
-                _recordToggleButton.image.color = RecordingDimColor;
-                yield return wait;
-            }
-        }
-
-        private void StopBlink()
-        {
-            if (_blinkCoroutine == null)
-            {
-                return;
-            }
-            StopCoroutine(_blinkCoroutine);
-            _blinkCoroutine = null;
+            _enabledGuide.SetActive(true);
+            _recordToggleButton.image.color = EnabledColor;
         }
 
         private void OnPlayButtonClicked()

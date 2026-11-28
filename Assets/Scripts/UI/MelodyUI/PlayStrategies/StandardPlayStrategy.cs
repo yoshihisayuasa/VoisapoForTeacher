@@ -66,10 +66,14 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
         {
         }
 
-        // 周ごとに PlayOnePass の末尾で区切っているため、停止では区切らない。
-        // 弾きかけの周を拾うと、止めた位置しだいで録音の中身が変わってしまう。
+        // 周ごとに PlayOnePass の末尾で区切るのに加えて、止めたところでも区切る。
+        // メロディの途中で止めたなら、弾けたところまでが1フレーズになる。
+        // 和音パートで止めたときは前の周の末尾で区切り済みなので、録音側は前のフレーズを残す。
+        // 最後まで弾いて終わるときも FinishMelody からここを通るため、周の末尾と合わせて2回続けて区切る。
+        // 2回目は録音側に切り出すものがなく、何も起きない。
         public override void OnPlaybackFinished()
         {
+            Context.NotifyMelodyEnded();
         }
 
         // 和音パート → メロディパートを開始キーで1周鳴らす。

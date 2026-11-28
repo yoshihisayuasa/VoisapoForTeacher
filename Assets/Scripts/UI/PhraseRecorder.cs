@@ -16,7 +16,12 @@ namespace Assets.Scripts.UI
         [SerializeField] private AudioSource _playbackSource;
 
         private MicrophoneCapture _capture = new(null);
-        private CaptureStart _phraseStart;
+
+        // 弾き途中のフレーズの起点と、そのとき弾いているフレーズ。
+        // 弾き終わり（途中で止めたときも含む）か録音の停止で取り出し、再生終了で捨てる。
+        // 弾き途中でなければ起点は None で、フレーズは使われない。
+        private CaptureStart _phraseStart = CaptureStart.None;
+        private PlayedPhrase _playingPhrase;
         private readonly ReactiveProperty<RecordedPhrase> _recordedPhrase = new(null);
 
         public string[] AvailableDevices => Microphone.devices;
@@ -24,12 +29,23 @@ namespace Assets.Scripts.UI
         private readonly ReactiveProperty<RecordingState> _state = new(RecordingState.Disabled);
         public Observable<RecordingState> State => _state;
 
+        // 歌い終わりを待って切り出しを控えている数。
+        // Single を 0.5 秒以内に押し直すと、待ちが2つずれて重なる。有無（bool）で持つと、
+        // 先の待ちが終わった時点で「待っていない」になり、後の待ちが終わるまで前のフレーズが鳴らせてしまう。
+        private readonly ReactiveProperty<int> _waitingCaptureCount = new(0);
+
         /// <summary>
-        /// 再生できるか。録音済みのフレーズがあり、状態が聞き返しを許すとき。
+        /// 再生できるか。録音済みのフレーズがあり、メロディを再生しておらず、切り出しを待っていないとき。
+        /// ・再生中に聞き返すと、メロディと聞き返しの鍵盤の動きがぶつかる。
+        /// ・切り出しを待っている間に聞き返すと、いま録ったばかりのフレーズではなく前のフレーズが鳴る。
         /// </summary>
         public Observable<bool> CanPlay =>
-            _recordedPhrase.CombineLatest(_state, (phrase, state) =>
-                phrase != null && state.CanReplay);
+            Observable.CombineLatest(
+                _recordedPhrase,
+                MelodyPlayer.Instance.IsPlaying,
+                _waitingCaptureCount,
+                (phrase, isMelodyPlaying, waitingCaptureCount) =>
+                    phrase != null && !isMelodyPlaying && waitingCaptureCount == 0);
 
         private readonly Subject<Unit> _onMicAccessFailed = new();
         public Observable<Unit> OnMicAccessFailed => _onMicAccessFailed;
@@ -46,14 +62,22 @@ namespace Assets.Scripts.UI
                 return;
             }
             // 開きっぱなしのマイクは切り替え前のデバイスを掴んでいるため、閉じて録音から降ろす
-            _capture.Close();
+            CloseMic();
             _capture = new MicrophoneCapture(deviceName);
             _state.Value = RecordingState.Disabled;
         }
 
         public void ToggleRecording()
         {
-            _state.Value = _state.Value.Toggle(openMic: OpenMic, closeMic: _capture.Close);
+            _state.Value = _state.Value.Toggle(openMic: OpenMic, closeMic: CloseMic);
+        }
+
+        // 弾き途中で止めても、止めた時点までを1フレーズとして残す。
+        // マイクは閉じた時点までを切り出せるので、歌い終わりを待つ流れは弾き終わりと同じでよい。
+        private void CloseMic()
+        {
+            EndPhrase();
+            _capture.Close();
         }
 
         private bool OpenMic()
@@ -79,57 +103,59 @@ namespace Assets.Scripts.UI
         private void Start()
         {
             MelodyPlayer.Instance.OnMelodyBegan
-                .Subscribe(_ => StartPhrase())
+                .Subscribe(phrase => StartPhrase(phrase))
                 .AddTo(this);
 
             MelodyPlayer.Instance.OnMelodyEnded
-                .Subscribe(phrase => EndPhrase(phrase))
+                .Subscribe(_ => EndPhrase())
                 .AddTo(this);
 
             MelodyPlayer.Instance.OnPlayEnded
-                .Subscribe(_ => EndSession())
+                .Subscribe(_ => _phraseStart = CaptureStart.None)
                 .AddTo(this);
         }
 
         /// <summary>
         /// 1フレーズの録音を始める。自動転調では周ごとに呼ばれ、そのたびに録り直しになる。
         /// </summary>
-        private void StartPhrase()
+        private void StartPhrase(PlayedPhrase phrase)
         {
-            _state.Value = _state.Value.BeginPhrase(onBegin: () => _phraseStart = _capture.MarkStart());
+            _state.Value.BeginPhrase(onBegin: () =>
+            {
+                _phraseStart = _capture.MarkStart();
+                _playingPhrase = phrase;
+            });
         }
 
         /// <summary>
-        /// 1フレーズを弾き終えた。Bluetooth スピーカーの遅れで後ろにずれる歌い終わりまで待ってから切り出す。
-        /// 起点はここで確定させて渡すため、待っている間に次のフレーズが始まっても影響しない。
+        /// 1フレーズを弾き終えた。メロディの途中で再生や録音を止めたときもここに来て、弾けたところまでを切り出す。
+        /// 和音パートで止めたときは、前の周の弾き終わりで起点を取り出し済みなので何も切り出さず、
+        /// 前の録音が残る（止めるのが遅れて次の周に入っただけのことが多い）。
+        ///
+        /// Bluetooth スピーカーの遅れで後ろにずれる歌い終わりまで待ってから切り出す。
+        /// 起点はここで取り出して渡すため、待っている間に次のフレーズが始まっても影響しない。
         /// </summary>
-        private void EndPhrase(PlayedPhrase phrase)
+        private void EndPhrase()
         {
-            _state.Value.EndPhrase(onCapture: () => StartCoroutine(CaptureAfterTail(_phraseStart, phrase)));
+            var start = _phraseStart;
+            _phraseStart = CaptureStart.None;
+            StartCoroutine(CaptureAfterTail(start, _playingPhrase));
         }
 
         // 切り出せなかったときは録音済みの中身を触らない（直前のフレーズを残す）。
         // テンポは録音した時点のものを持ち帰る。あとで変えられても鍵盤の動きが声からずれない。
+        // 待っている数は、録音済みのフレーズを差し替えてから減らす。先に減らすと、一瞬だけ前のフレーズで押せる状態になる。
         private IEnumerator CaptureAfterTail(CaptureStart start, PlayedPhrase phrase)
         {
+            _waitingCaptureCount.Value++;
             yield return new WaitForSeconds(RecordingRules.CaptureTailSec);
 
             var clip = start.ExtractUntilNow();
-            if (clip == null)
+            if (clip != null)
             {
-                yield break;
+                _recordedPhrase.Value = new RecordedPhrase(clip, phrase, BPMManager.Instance.Current);
             }
-            _recordedPhrase.Value = new RecordedPhrase(clip, phrase, BPMManager.Instance.Current);
-        }
-
-        /// <summary>
-        /// 再生が終わった。録音はすぐ待機に戻す。
-        /// 最後のフレーズは歌い終わりを待ってから切り出すため、その間（CaptureTailSec）は
-        /// 表示が待機でも裏では声を拾っている。短い間なので表示はそろえない。
-        /// </summary>
-        private void EndSession()
-        {
-            _state.Value = _state.Value.EndSession();
+            _waitingCaptureCount.Value--;
         }
 
         public void Play()
@@ -175,6 +201,7 @@ namespace Assets.Scripts.UI
             _capture.Close();
             _recordedPhrase.Dispose();
             _state.Dispose();
+            _waitingCaptureCount.Dispose();
             _isPlaybackActive.Dispose();
             _onMicAccessFailed.Dispose();
         }

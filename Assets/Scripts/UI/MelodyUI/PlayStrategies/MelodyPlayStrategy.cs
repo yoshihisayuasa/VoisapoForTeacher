@@ -28,7 +28,7 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
 
         /// <summary>
         /// 演奏として終わるときに、その終わりを1フレーズの区切りとして扱うか。
-        /// 各種別が実装する（自前の区切りを持たない種別だけ Context.NotifyMelodyEnded を呼ぶ）。
+        /// 各種別が実装する（メロディパートを持つ種別は Context.NotifyMelodyEnded を呼ぶ）。
         /// </summary>
         public abstract void OnPlaybackFinished();
 

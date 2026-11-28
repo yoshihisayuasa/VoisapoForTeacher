@@ -16,10 +16,11 @@ namespace Assets.Scripts.UI.MelodyUI
     public sealed class MelodyPlayer : MonoBehaviour, IMelodyPlaybackContext
     {
         private readonly Subject<Unit> _onPlayEnded = new();
-        private readonly Subject<bool> _onMelodyBegan = new();
-        private readonly Subject<PlayedPhrase> _onMelodyEnded = new();
+        private readonly Subject<PlayedPhrase> _onMelodyBegan = new();
+        private readonly Subject<Unit> _onMelodyEnded = new();
         private readonly Subject<bool> _onTeacherPlayStatus = new();
         private readonly Subject<PianoNote> _onLoopKeyPlayed = new();
+        private readonly ReactiveProperty<bool> _isPlaying = new(false);
 
         private readonly PlaybackAuthorityCoordinator _authority = new();
 
@@ -28,15 +29,25 @@ namespace Assets.Scripts.UI.MelodyUI
         private readonly PlaybackHandoverPolicy _handover = new();
 
         public Observable<Unit> OnPlayEnded => _onPlayEnded;
-        public Observable<bool> OnMelodyBegan => _onMelodyBegan;
+        /// <summary>
+        /// メロディを弾き始めた。録音はここを1フレーズの起点にする。
+        /// 運ぶのは「何を・どのキーで弾くか」。自動転調では周ごとにキーが変わるため、
+        /// 録音の伴奏をあとから復元するには、周の頭で組み合わせを確定させておく必要がある。
+        /// 弾き始めに確定させるので、弾き終わる前に録音を止めても、何を弾いていたかが分かる。
+        /// </summary>
+        public Observable<PlayedPhrase> OnMelodyBegan => _onMelodyBegan;
 
         /// <summary>
-        /// メロディを1回弾き終えた。録音はここまでを1フレーズとして切り出す。
-        /// 運ぶのは「何を・どのキーで弾いたか」。自動転調では周ごとにキーが変わり、
-        /// メロディも演奏中に差し替えられるため、録音の伴奏をあとから復元するには
-        /// 弾き終えた時点の組み合わせを確定させておく必要がある。
+        /// 再生中か。再生を始めてから、停止・終了（OnPlayEnded）までの間。交代待ちの間も含む。
+        /// Single は鍵盤を離すまで、ChordWithMetronome は止めるまで続く。
         /// </summary>
-        public Observable<PlayedPhrase> OnMelodyEnded => _onMelodyEnded;
+        public Observable<bool> IsPlaying => _isPlaying;
+
+        /// <summary>
+        /// メロディを1回弾き終えた。途中で止めたときも、止めたところで弾き終えたものとして通知する
+        /// （区切り方は種別ごとに違う。OnPlaybackFinished を参照）。録音はここまでを1フレーズとして切り出す。
+        /// </summary>
+        public Observable<Unit> OnMelodyEnded => _onMelodyEnded;
         public Observable<bool> OnTeacherPlayStatus => _onTeacherPlayStatus;
 
         /// <summary>トークン保持者（音源側）が周・再スタートの開始キーを弾いた。描画側への送信用（ローカル発のみ）。</summary>
@@ -139,7 +150,7 @@ namespace Assets.Scripts.UI.MelodyUI
         /// </summary>
         public void FinishMelody()
         {
-            // 弾き終わりをどう区切るかは種別ごとに違う。周ごとに区切る種別はここでは何もしない。
+            // 止めたところを弾き終わりとして区切るかは種別ごとに違う（メロディパートのない種別は区切らない）。
             // まだ一度も再生していなければ種別が決まらない（起動直後の停止操作など）。
             if (_currentMelody != null)
             {
@@ -170,6 +181,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
             _metronomePlayer.Stop();
 
+            _isPlaying.Value = false;
             _onPlayEnded.OnNext(Unit.Default);
         }
 
@@ -181,12 +193,12 @@ namespace Assets.Scripts.UI.MelodyUI
 
         void IMelodyPlaybackContext.NotifyMelodyBegan()
         {
-            _onMelodyBegan.OnNext(SoundPlayManager.Instance.IsSoundPlay);
+            _onMelodyBegan.OnNext(new PlayedPhrase(_currentMelody, _playingRoot));
         }
 
         void IMelodyPlaybackContext.NotifyMelodyEnded()
         {
-            _onMelodyEnded.OnNext(new PlayedPhrase(_currentMelody, _playingRoot));
+            _onMelodyEnded.OnNext(Unit.Default);
         }
 
         void IMelodyPlaybackContext.BeginChordSection()
@@ -250,6 +262,10 @@ namespace Assets.Scripts.UI.MelodyUI
             // 待っている間もこのコルーチンは走っている。先に立てておかないと、
             // 待機中に届いたバトンが割り込んで二重に再生を始めてしまう。
             _isPlaybackRunning = true;
+
+            // コルーチンの終わりでは下ろさない。Single は Execute をすぐ抜けても離鍵まで鳴っていて、
+            // バトンを引き継ぐときもそのまま次の再生が続く。下ろすのは StopMelodyCore だけ。
+            _isPlaying.Value = true;
 
             // 立場の判定はトークンで行う。SoundPlayManager のフラグは先生のトグル操作で
             // その場で変わるが、実際の交代はループ境界のバトンで初めて起きるため、
@@ -483,6 +499,7 @@ namespace Assets.Scripts.UI.MelodyUI
             _onMelodyEnded.Dispose();
             _onTeacherPlayStatus.Dispose();
             _onLoopKeyPlayed.Dispose();
+            _isPlaying.Dispose();
             _authority.Dispose();
         }
 

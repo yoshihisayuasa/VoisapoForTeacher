@@ -17,6 +17,10 @@ namespace Assets.Scripts.Infrastructure
 
         private AudioClip _buffer;
 
+        // 切り出しの終わりの位置。開いている間は今の書き込み位置、閉じたあとは閉じた時点の位置。
+        // 開く前は起点が作られないので呼ばれない。
+        private System.Func<int> _endPosition;
+
         // 切り出しは周ごとに走る。リングバッファ全体（上限秒ぶん）の読み出し先は使い回す。
         private float[] _whole;
 
@@ -42,26 +46,41 @@ namespace Assets.Scripts.Infrastructure
             {
                 _buffer = null;
             }
+            _endPosition = () => Microphone.GetPosition(_deviceName);
             return _buffer != null;
         }
 
+        /// <summary>
+        /// マイクを閉じる。閉じたあとも、閉じた時点までは切り出せる。
+        /// 録音を止めた瞬間や、歌い終わりを待っている間に止めたときも、そこまでの声を残すため。
+        /// </summary>
         public void Close()
         {
+            int closedAt = Microphone.GetPosition(_deviceName);
+            _endPosition = () => closedAt;
             Microphone.End(_deviceName);
-            _buffer = null;
         }
 
         /// <summary>これ以降を1フレーズとして切り出す起点を返す。</summary>
         public CaptureStart MarkStart()
         {
-            return new CaptureStart(this, Microphone.GetPosition(_deviceName), Time.realtimeSinceStartupAsDouble);
+            return CaptureStart.At(this, _buffer, Microphone.GetPosition(_deviceName), Time.realtimeSinceStartupAsDouble);
         }
 
-        /// <summary>起点から現在までを、頭の無音を落として切り出す。長さが無ければ null。</summary>
-        internal AudioClip ExtractSince(int startPosition, double startTime)
+        /// <summary>
+        /// 起点から現在まで（閉じていれば閉じた時点まで）を、頭の無音を落として切り出す。長さが無ければ null。
+        /// 起点を取ったあとにマイクを開き直したなら、その録音はもう残っていないので null。
+        /// </summary>
+        internal AudioClip ExtractSince(AudioClip markedBuffer, int startPosition, double startTime)
         {
+            // Unity の == は破棄済みを null と同じに扱うため、参照そのもので比べる
+            if (!ReferenceEquals(markedBuffer, _buffer))
+            {
+                return null;
+            }
+
             int total = _buffer.samples;
-            int end = Microphone.GetPosition(_deviceName);
+            int end = _endPosition();
             int start = startPosition;
             int length = end - start;
             if (length < 0)
