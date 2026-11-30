@@ -29,13 +29,20 @@ namespace Assets.Scripts.UI
         private readonly ReactiveProperty<RecordingState> _state = new(RecordingState.Disabled);
         public Observable<RecordingState> State => _state;
 
-        // 歌い終わりを待って切り出しを控えている数。
+        // 録っている途中か、歌い終わりを待って切り出しを控えているフレーズの数。
+        // 起点を取ったときに増やし、切り出し終えたとき（または起点を捨てたとき）に減らす。
         // Single を 0.5 秒以内に押し直すと、待ちが2つずれて重なる。有無（bool）で持つと、
-        // 先の待ちが終わった時点で「待っていない」になり、後の待ちが終わるまで前のフレーズが鳴らせてしまう。
-        private readonly ReactiveProperty<int> _waitingCaptureCount = new(0);
+        // 先の待ちが終わった時点で「録っていない」になり、後の待ちが終わるまで前のフレーズが鳴らせてしまう。
+        private readonly ReactiveProperty<int> _capturingCount = new(0);
 
         /// <summary>
-        /// 再生できるか。録音済みのフレーズがあり、メロディを再生しておらず、切り出しを待っていないとき。
+        /// 今フレーズを録っているか（歌い終わりを待っている間も含む）。録音が有効でも、メロディの外では録っていない。
+        /// </summary>
+        public Observable<bool> IsCapturing =>
+            _capturingCount.Select(count => count > 0).DistinctUntilChanged();
+
+        /// <summary>
+        /// 再生できるか。録音済みのフレーズがあり、メロディを再生しておらず、フレーズを録っていないとき。
         /// ・再生中に聞き返すと、メロディと聞き返しの鍵盤の動きがぶつかる。
         /// ・切り出しを待っている間に聞き返すと、いま録ったばかりのフレーズではなく前のフレーズが鳴る。
         /// </summary>
@@ -43,9 +50,9 @@ namespace Assets.Scripts.UI
             Observable.CombineLatest(
                 _recordedPhrase,
                 MelodyPlayer.Instance.IsPlaying,
-                _waitingCaptureCount,
-                (phrase, isMelodyPlaying, waitingCaptureCount) =>
-                    phrase != null && !isMelodyPlaying && waitingCaptureCount == 0);
+                _capturingCount,
+                (phrase, isMelodyPlaying, capturingCount) =>
+                    phrase != null && !isMelodyPlaying && capturingCount == 0);
 
         private readonly Subject<Unit> _onMicAccessFailed = new();
         public Observable<Unit> OnMicAccessFailed => _onMicAccessFailed;
@@ -111,7 +118,7 @@ namespace Assets.Scripts.UI
                 .AddTo(this);
 
             MelodyPlayer.Instance.OnPlayEnded
-                .Subscribe(_ => _phraseStart = CaptureStart.None)
+                .Subscribe(_ => DiscardPhrase())
                 .AddTo(this);
         }
 
@@ -122,9 +129,19 @@ namespace Assets.Scripts.UI
         {
             _state.Value.BeginPhrase(onBegin: () =>
             {
+                // 前の起点が残っていれば数え直しのために捨てる（ふつうは弾き終わりか再生終了で取り出し済み）
+                DiscardPhrase();
                 _phraseStart = _capture.MarkStart();
                 _playingPhrase = phrase;
+                _capturingCount.Value++;
             });
+        }
+
+        // 弾き途中の起点を、切り出さずに捨てる。中断で弾き終わりが来なかったフレーズのため。
+        private void DiscardPhrase()
+        {
+            _phraseStart.WhenMarked(() => _capturingCount.Value--);
+            _phraseStart = CaptureStart.None;
         }
 
         /// <summary>
@@ -138,16 +155,17 @@ namespace Assets.Scripts.UI
         private void EndPhrase()
         {
             var start = _phraseStart;
+            var phrase = _playingPhrase;
             _phraseStart = CaptureStart.None;
-            StartCoroutine(CaptureAfterTail(start, _playingPhrase));
+            start.WhenMarked(() => StartCoroutine(CaptureAfterTail(start, phrase)));
         }
 
         // 切り出せなかったときは録音済みの中身を触らない（直前のフレーズを残す）。
         // テンポは録音した時点のものを持ち帰る。あとで変えられても鍵盤の動きが声からずれない。
-        // 待っている数は、録音済みのフレーズを差し替えてから減らす。先に減らすと、一瞬だけ前のフレーズで押せる状態になる。
+        // 録っている数は起点を取った時点で数えてあり、ここでは減らすだけ。
+        // 録音済みのフレーズを差し替えてから減らす。先に減らすと、一瞬だけ前のフレーズで押せる状態になる。
         private IEnumerator CaptureAfterTail(CaptureStart start, PlayedPhrase phrase)
         {
-            _waitingCaptureCount.Value++;
             yield return new WaitForSeconds(RecordingRules.CaptureTailSec);
 
             var clip = start.ExtractUntilNow();
@@ -155,7 +173,7 @@ namespace Assets.Scripts.UI
             {
                 _recordedPhrase.Value = new RecordedPhrase(clip, phrase, BPMManager.Instance.Current);
             }
-            _waitingCaptureCount.Value--;
+            _capturingCount.Value--;
         }
 
         public void Play()
@@ -201,7 +219,7 @@ namespace Assets.Scripts.UI
             _capture.Close();
             _recordedPhrase.Dispose();
             _state.Dispose();
-            _waitingCaptureCount.Dispose();
+            _capturingCount.Dispose();
             _isPlaybackActive.Dispose();
             _onMicAccessFailed.Dispose();
         }

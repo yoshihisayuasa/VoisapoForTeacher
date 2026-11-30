@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Assets.Scripts.Infrastructure
@@ -19,6 +20,9 @@ namespace Assets.Scripts.Infrastructure
         /// <summary>起点から現在までを切り出す。切り出せなければ null。</summary>
         public abstract AudioClip ExtractUntilNow();
 
+        /// <summary>起点を取ってあれば onMarked を呼ぶ。None なら何もしない。</summary>
+        public abstract void WhenMarked(Action onMarked);
+
         internal static CaptureStart At(MicrophoneCapture capture, AudioClip buffer, int position, double time)
         {
             return new MarkedStart(capture, buffer, position, time);
@@ -29,6 +33,10 @@ namespace Assets.Scripts.Infrastructure
             public override AudioClip ExtractUntilNow()
             {
                 return null;
+            }
+
+            public override void WhenMarked(Action onMarked)
+            {
             }
         }
 
@@ -52,6 +60,11 @@ namespace Assets.Scripts.Infrastructure
             public override AudioClip ExtractUntilNow()
             {
                 return _capture.ExtractSince(_buffer, _position, _time);
+            }
+
+            public override void WhenMarked(Action onMarked)
+            {
+                onMarked();
             }
         }
     }
