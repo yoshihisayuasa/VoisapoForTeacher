@@ -17,11 +17,10 @@ namespace Assets.Scripts.UI
 
         private MicrophoneCapture _capture = new(null);
 
-        // 弾き途中のフレーズの起点と、そのとき弾いているフレーズ。
+        // 弾き途中のフレーズの起点（そのとき弾いているフレーズも一緒に持つ）。
         // 弾き終わり（途中で止めたときも含む）か録音の停止で取り出し、再生終了で捨てる。
-        // 弾き途中でなければ起点は None で、フレーズは使われない。
+        // 弾き途中でなければ None。
         private CaptureStart _phraseStart = CaptureStart.None;
-        private PlayedPhrase _playingPhrase;
         private readonly ReactiveProperty<RecordedPhrase> _recordedPhrase = new(null);
 
         public string[] AvailableDevices => Microphone.devices;
@@ -129,10 +128,12 @@ namespace Assets.Scripts.UI
         {
             _state.Value.BeginPhrase(onBegin: () =>
             {
-                // 前の起点が残っていれば数え直しのために捨てる（ふつうは弾き終わりか再生終了で取り出し済み）
+                // 前の起点はふつう弾き終わりか再生終了で取り出し済み。ただしバトンの引き継ぎ
+                // （MelodyPlayer.PromotePendingBatonIfAny）は再生終了を通らずにメロディを始め直すため、
+                // Single の弾き途中に届くと前の起点が残っている。捨てずに上書きすると録っている数が戻らず、
+                // 再生ボタンが押せないままになる。
                 DiscardPhrase();
-                _phraseStart = _capture.MarkStart();
-                _playingPhrase = phrase;
+                _phraseStart = _capture.MarkStart(phrase);
                 _capturingCount.Value++;
             });
         }
@@ -155,38 +156,31 @@ namespace Assets.Scripts.UI
         private void EndPhrase()
         {
             var start = _phraseStart;
-            var phrase = _playingPhrase;
             _phraseStart = CaptureStart.None;
-            start.WhenMarked(() => StartCoroutine(CaptureAfterTail(start, phrase)));
+            start.WhenMarked(() => StartCoroutine(CaptureAfterTail(start)));
         }
 
         // 切り出せなかったときは録音済みの中身を触らない（直前のフレーズを残す）。
         // テンポは録音した時点のものを持ち帰る。あとで変えられても鍵盤の動きが声からずれない。
         // 録っている数は起点を取った時点で数えてあり、ここでは減らすだけ。
         // 録音済みのフレーズを差し替えてから減らす。先に減らすと、一瞬だけ前のフレーズで押せる状態になる。
-        private IEnumerator CaptureAfterTail(CaptureStart start, PlayedPhrase phrase)
+        private IEnumerator CaptureAfterTail(CaptureStart start)
         {
             yield return new WaitForSeconds(RecordingRules.CaptureTailSec);
 
-            var clip = start.ExtractUntilNow();
-            if (clip != null)
-            {
-                _recordedPhrase.Value = new RecordedPhrase(clip, phrase, BPMManager.Instance.Current);
-            }
+            start.ExtractUntilNow((clip, phrase) =>
+                _recordedPhrase.Value = new RecordedPhrase(clip, phrase, BPMManager.Instance.Current));
             _capturingCount.Value--;
         }
 
+        /// <summary>
+        /// 録音済みのフレーズを聞き返す。呼べるのは CanPlay が true のとき（録音済みのフレーズがあるとき）だけ。
+        /// </summary>
         public void Play()
         {
-            var phrase = _recordedPhrase.Value;
-            if (phrase == null)
-            {
-                return;
-            }
-
             StopPlayback();
             _isPlaybackActive.Value = true;
-            _playbackRoutine = StartCoroutine(PlayPhrase(phrase));
+            _playbackRoutine = StartCoroutine(PlayPhrase(_recordedPhrase.Value));
         }
 
         // 録音は MelodyPlayer を通さず自前で鳴らす。通すと転調ループ・権限の受け渡し・

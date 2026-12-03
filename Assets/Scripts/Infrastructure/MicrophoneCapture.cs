@@ -1,5 +1,6 @@
 using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.Domain.StaticValues;
+using Assets.Scripts.Domain.ValueObjects;
 using UnityEngine;
 
 namespace Assets.Scripts.Infrastructure
@@ -61,10 +62,10 @@ namespace Assets.Scripts.Infrastructure
             Microphone.End(_deviceName);
         }
 
-        /// <summary>これ以降を1フレーズとして切り出す起点を返す。</summary>
-        public CaptureStart MarkStart()
+        /// <summary>これ以降を、弾き始めた phrase の1フレーズとして切り出す起点を返す。</summary>
+        public CaptureStart MarkStart(PlayedPhrase phrase)
         {
-            return CaptureStart.At(this, _buffer, Microphone.GetPosition(_deviceName), Time.realtimeSinceStartupAsDouble);
+            return CaptureStart.At(this, _buffer, Microphone.GetPosition(_deviceName), Time.realtimeSinceStartupAsDouble, phrase);
         }
 
         /// <summary>
