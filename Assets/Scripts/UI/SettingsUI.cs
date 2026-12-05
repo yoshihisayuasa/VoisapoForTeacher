@@ -1,4 +1,5 @@
 using Assets.Scripts.Domain.ValueObjects;
+using Assets.Scripts.Infrastructure;
 using Assets.Scripts.UI.Piano;
 using TMPro;
 using UnityEngine;
@@ -36,7 +37,7 @@ namespace Assets.Scripts.UI
             }
             _recordingDeviceDropdown.ClearOptions();
 
-            var devices = PhraseRecorder.Instance.AvailableDevices;
+            var devices = MicrophoneCapture.AvailableDevices;
             foreach (var device in devices)
             {
                 _recordingDeviceDropdown.options.Add(new TMP_Dropdown.OptionData(device));
@@ -71,7 +72,7 @@ namespace Assets.Scripts.UI
 
         private void OnRecordingDeviceSelected(int index)
         {
-            var devices = PhraseRecorder.Instance.AvailableDevices;
+            var devices = MicrophoneCapture.AvailableDevices;
             if (index >= 0 && index < devices.Length)
             {
                 PhraseRecorder.Instance.SelectDevice(devices[index]);

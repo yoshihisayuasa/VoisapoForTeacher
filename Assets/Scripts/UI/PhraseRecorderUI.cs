@@ -1,4 +1,5 @@
 using Assets.Scripts.Domain.ValueObjects;
+using Assets.Scripts.Infrastructure;
 using Assets.Scripts.UI.Modal;
 using R3;
 using System.Collections;
@@ -27,12 +28,22 @@ namespace Assets.Scripts.UI
             english: "Microphone access is not allowed. Please check your OS privacy settings.");
 
         [SerializeField] private Button _playButton;
-        [SerializeField] private StopUI _stop;
+
+        [SerializeField]
+        [Tooltip("聞き返しでメロディを止めるとき、停止を生徒へ送るPhotonゲートウェイ")]
+        private PianoNetworkGateway _network;
+
         [SerializeField] private Button _recordToggleButton;
         [SerializeField] private GameObject _disabledGuide;
         [SerializeField, FormerlySerializedAs("_standbyGuide")] private GameObject _enabledGuide;
 
         private Coroutine _blinkCoroutine;
+        private MelodyStopper _stopper;
+
+        private void Awake()
+        {
+            _stopper = new MelodyStopper(_network);
+        }
 
         private void Start()
         {
@@ -114,7 +125,7 @@ namespace Assets.Scripts.UI
         // 先に止めることで、録っている途中のフレーズが止めたところまで切り出される。
         private void OnPlayButtonClicked()
         {
-            _stop.Stop();
+            _stopper.Stop();
             PhraseRecorder.Instance.Play();
         }
 

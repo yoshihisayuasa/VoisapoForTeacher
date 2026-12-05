@@ -2,7 +2,6 @@ using Assets.Scripts.Domain.StaticValues;
 using Assets.Scripts.Domain.ValueObjects;
 using Assets.Scripts.Infrastructure;
 using Assets.Scripts.UI.MelodyUI;
-using Assets.Scripts.UI.Piano;
 using R3;
 using System.Collections;
 using UnityEngine;
@@ -17,13 +16,11 @@ namespace Assets.Scripts.UI
 
         private MicrophoneCapture _capture = new(null);
 
-        // 弾き途中のフレーズの起点（そのとき弾いているフレーズも一緒に持つ）。
+        // 弾き途中のフレーズの起点（そのとき弾いているフレーズとテンポも一緒に持つ）。
         // 弾き終わり（途中で止めたときも含む）か録音の停止で取り出し、再生終了で捨てる。
         // 弾き途中でなければ None。
         private CaptureStart _phraseStart = CaptureStart.None;
         private readonly ReactiveProperty<RecordedPhrase> _recordedPhrase = new(null);
-
-        public string[] AvailableDevices => Microphone.devices;
 
         private readonly ReactiveProperty<RecordingState> _state = new(RecordingState.Disabled);
         public Observable<RecordingState> State => _state;
@@ -56,10 +53,10 @@ namespace Assets.Scripts.UI
         private readonly Subject<Unit> _onMicAccessFailed = new();
         public Observable<Unit> OnMicAccessFailed => _onMicAccessFailed;
 
-        private readonly ReactiveProperty<bool> _isPlaybackActive = new(false);
-        public Observable<bool> IsPlaybackActive => _isPlaybackActive;
+        private PhrasePlayback _playback;
 
-        private Coroutine _playbackRoutine;
+        /// <summary>聞き返している最中か（片付くのを待っている間も含む）。</summary>
+        public Observable<bool> IsPlaybackActive => _playback.IsActive;
 
         public void SelectDevice(string deviceName)
         {
@@ -98,6 +95,8 @@ namespace Assets.Scripts.UI
 
         private void Awake()
         {
+            // 重複で破棄されるときも OnDestroy で Dispose するため、判定より先に作る
+            _playback = new PhrasePlayback(this, _playbackSource, _recordedPhrase, _capturingCount);
             if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);
@@ -126,7 +125,7 @@ namespace Assets.Scripts.UI
             // 再生中になるのは和音パートより前なので、メロディの録音が始まる前に止まる。
             MelodyPlayer.Instance.IsPlaying
                 .Where(isPlaying => isPlaying)
-                .Subscribe(_ => StopPlayback())
+                .Subscribe(_ => _playback.Stop())
                 .AddTo(this);
         }
 
@@ -170,7 +169,7 @@ namespace Assets.Scripts.UI
         }
 
         // 切り出せなかったときは録音済みの中身を触らない（直前のフレーズを残す）。
-        // テンポは録音した時点のものを持ち帰る。あとで変えられても鍵盤の動きが声からずれない。
+        // テンポは弾き始めた時点のものをフレーズが持っている。あとで変えられても鍵盤の動きが声からずれない。
         // 録っている数は起点を取った時点で数えてあり、ここでは減らすだけ。
         // 録音済みのフレーズを差し替えてから減らす。先に減らすと、一瞬だけ前のフレーズで押せる状態になる。
         private IEnumerator CaptureAfterTail(CaptureStart start)
@@ -178,59 +177,16 @@ namespace Assets.Scripts.UI
             yield return new WaitForSeconds(RecordingRules.CaptureTailSec);
 
             start.ExtractUntilNow((clip, phrase) =>
-                _recordedPhrase.Value = new RecordedPhrase(clip, phrase, BPMManager.Instance.Current));
+                _recordedPhrase.Value = new RecordedPhrase(clip, phrase));
             _capturingCount.Value--;
         }
 
         /// <summary>
         /// 最新のフレーズを聞き返す。呼べるのは CanPlay が true のときだけ。メロディは呼ぶ前に止めておく。
-        /// 録っている途中や切り出し待ちのフレーズがあれば、片付いて最新に差し替わってから鳴らす。
-        /// 待っている間も再生中として表示する。
         /// </summary>
         public void Play()
         {
-            StopPlayback();
-            _isPlaybackActive.Value = true;
-            _playbackRoutine = StartCoroutine(PlayPhrase());
-        }
-
-        // 録音は MelodyPlayer を通さず自前で鳴らす。通すと転調ループ・権限の受け渡し・
-        // 生徒への送信まで動いてしまい、さらに OnMelodyBegan で録音が録り直しになる。
-        private IEnumerator PlayPhrase()
-        {
-            yield return new WaitUntil(() => _capturingCount.Value == 0);
-
-            // 初めてのフレーズを切り出せなかったとき（録音が短すぎた、マイクを開き直した）は、
-            // 待ち終わっても録音済みが無い。押せた時点では録っていたので、ここで初めて分かる。
-            var phrase = _recordedPhrase.Value;
-            if (phrase == null)
-            {
-                _isPlaybackActive.Value = false;
-                _playbackRoutine = null;
-                yield break;
-            }
-
-            var piano = PianoController.Instance;
-            piano.StopAllKeys(true);
-
-            yield return phrase.Replay(piano, _playbackSource);
-
-            _isPlaybackActive.Value = false;
-            _playbackRoutine = null;
-        }
-
-        // 鳴っている途中でもう一度押されたときや、メロディの再生が始まったときのために、
-        // 鍵盤の動きと声の両方を降ろす。コルーチンを止めるだけでは、先に鳴らし始めた声が残って二重に重なる。
-        // コルーチンを止めると PlayPhrase の末尾を通らないため、再生中の表示もここで戻す。
-        private void StopPlayback()
-        {
-            if (_playbackRoutine != null)
-            {
-                StopCoroutine(_playbackRoutine);
-                _playbackRoutine = null;
-            }
-            _playbackSource.Stop();
-            _isPlaybackActive.Value = false;
+            _playback.Play();
         }
 
         private void OnDestroy()
@@ -239,7 +195,7 @@ namespace Assets.Scripts.UI
             _recordedPhrase.Dispose();
             _state.Dispose();
             _capturingCount.Dispose();
-            _isPlaybackActive.Dispose();
+            _playback.Dispose();
             _onMicAccessFailed.Dispose();
         }
     }

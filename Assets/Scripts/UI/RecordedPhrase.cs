@@ -8,7 +8,7 @@ namespace Assets.Scripts.UI
 {
     /// <summary>
     /// 録音した1フレーズ。声だけを持っていても「何を弾いていたときの声か」が分からなくなるため、
-    /// そのとき弾いていたフレーズとテンポを一緒に抱え、鍵盤の動きごと聴き直せるようにする。
+    /// そのとき弾いていたフレーズ（テンポを含む）を一緒に抱え、鍵盤の動きごと聴き直せるようにする。
     ///
     /// 聴き直しでピアノの音は出さず、鍵盤の色だけを動かす。先生の端末で鳴らした音はマイクに
     /// 回り込んでクリップに入っているため、重ねると回り込みの遅れぶんずれた同じ音が2つ聴こえる。
@@ -18,17 +18,14 @@ namespace Assets.Scripts.UI
     public sealed class RecordedPhrase
     {
         private readonly AudioClip _clip;
+        // 鍵盤の動きは、弾いたときのテンポ（フレーズが持つ）で進める。再生時に BPMManager を読み直すと、
+        // 録音後にテンポを変えただけで鍵盤の動きが声からずれていく。声はもう録れた速さで固まっている。
         private readonly PlayedPhrase _phrase;
 
-        // 録音時のテンポ。再生時に BPMManager を読み直すと、録音後にテンポを変えただけで
-        // 鍵盤の動きが声からずれていく。声はもう録れた速さで固まっているので、そちらに合わせる。
-        private readonly BPM _bpm;
-
-        public RecordedPhrase(AudioClip clip, PlayedPhrase phrase, BPM bpm)
+        public RecordedPhrase(AudioClip clip, PlayedPhrase phrase)
         {
             _clip = clip;
             _phrase = phrase;
-            _bpm = bpm;
         }
 
         /// <summary>
@@ -49,7 +46,7 @@ namespace Assets.Scripts.UI
             foreach (var voicing in _phrase.Voicings.TakeWhile(_ => source.isPlaying))
             {
                 piano.Play(voicing.Key, isPlaySound: false);
-                float end = Time.time + _bpm.SecondPerBeat * voicing.Beats;
+                float end = Time.time + _phrase.SecondsOf(voicing);
                 yield return new WaitWhile(() => source.isPlaying && Time.time < end);
                 piano.StopAndMarkPlayed(voicing.Key);
             }

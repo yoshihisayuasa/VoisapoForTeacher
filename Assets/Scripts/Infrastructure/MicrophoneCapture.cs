@@ -30,6 +30,9 @@ namespace Assets.Scripts.Infrastructure
             _deviceName = deviceName;
         }
 
+        /// <summary>選べるマイクの名前。</summary>
+        public static string[] AvailableDevices => Microphone.devices;
+
         /// <summary>同じマイクを指しているか。</summary>
         public bool IsSameDevice(string deviceName)
         {

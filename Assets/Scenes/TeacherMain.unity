@@ -1352,7 +1352,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.PhraseRecorderUI
   _playButton: {fileID: 177508673}
-  _stop: {fileID: 1914908289}
+  _network: {fileID: 298719248}
   _recordToggleButton: {fileID: 232683835}
   _disabledGuide: {fileID: 322076198}
   _enabledGuide: {fileID: 1388335607}

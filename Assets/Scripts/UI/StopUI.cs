@@ -1,14 +1,13 @@
 ﻿using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
-using Assets.Scripts.UI.MelodyUI;
 using Assets.Scripts.Infrastructure;
 
 namespace Assets.Scripts.UI
 {
     /// <summary>
-    /// STOPボタンのUI。押下（またはスペースキー）で再生中メロディ/メトロノームの停止を
-    /// MelodyPlayer に委譲し、先生は停止を生徒へ送信する（色は一切変更しない）。
+    /// STOPボタンのUI。押下（またはスペースキー）で再生中メロディ/メトロノームを止め、
+    /// 先生は停止を生徒へ送信する（色は一切変更しない）。止め方は MelodyStopper に委ねる。
     /// 先生シーンにのみ存在するため、生徒向けのガードは持たない。
     /// </summary>
     public sealed class StopUI : MonoBehaviour
@@ -18,6 +17,13 @@ namespace Assets.Scripts.UI
         [SerializeField]
         [Tooltip("停止を生徒へ送るPhotonゲートウェイ。先生シーンで割り当てる")]
         private PianoNetworkGateway _network;
+
+        private MelodyStopper _stopper;
+
+        private void Awake()
+        {
+            _stopper = new MelodyStopper(_network);
+        }
 
         private void OnEnable()
         {
@@ -40,14 +46,9 @@ namespace Assets.Scripts.UI
             }
         }
 
-        /// <summary>
-        /// 再生中のメロディ/メトロノームを止め、生徒へも停止を送る。
-        /// 聞き返しボタンからも同じ止め方を使う。止まっているときに呼んでも何も起きない。
-        /// </summary>
-        public void Stop()
+        private void Stop()
         {
-            MelodyPlayer.Instance.FinishMelody();
-            _network.SendStop();
+            _stopper.Stop();
         }
     }
 }
