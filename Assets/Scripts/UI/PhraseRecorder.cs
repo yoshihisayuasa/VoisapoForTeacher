@@ -121,6 +121,15 @@ namespace Assets.Scripts.UI
             MelodyPlayer.Instance.OnPlayEnded
                 .Subscribe(_ => DiscardPhrase())
                 .AddTo(this);
+
+            // 聞き返しの途中で鍵盤が押されたら（バトンの引き継ぎなどクリック以外の始まり方も含む）、
+            // 次へ進む合図として聞き返しを降ろす。残すと鍵盤の動きがメロディと重なり、
+            // 録音が有効なら、スピーカーから流れる前の声がマイクに入って次のフレーズに混ざる。
+            // 再生中になるのは和音パートより前なので、メロディの録音が始まる前に止まる。
+            MelodyPlayer.Instance.IsPlaying
+                .Where(isPlaying => isPlaying)
+                .Subscribe(_ => StopPlayback())
+                .AddTo(this);
         }
 
         /// <summary>
@@ -198,8 +207,9 @@ namespace Assets.Scripts.UI
             _playbackRoutine = null;
         }
 
-        // 鳴っている途中でもう一度押されたときのために、伴奏と声の両方を降ろす。
-        // コルーチンを止めるだけでは、先に鳴らし始めた声が残って二重に重なる。
+        // 鳴っている途中でもう一度押されたときや、メロディの再生が始まったときのために、
+        // 鍵盤の動きと声の両方を降ろす。コルーチンを止めるだけでは、先に鳴らし始めた声が残って二重に重なる。
+        // コルーチンを止めると PlayPhrase の末尾を通らないため、再生中の表示もここで戻す。
         private void StopPlayback()
         {
             if (_playbackRoutine != null)
@@ -208,6 +218,7 @@ namespace Assets.Scripts.UI
                 _playbackRoutine = null;
             }
             _playbackSource.Stop();
+            _isPlaybackActive.Value = false;
         }
 
         private void OnDestroy()
