@@ -33,7 +33,7 @@ namespace Assets.Scripts.UI
         // 待ちは重なる。自動転調で和音パートが 0.5 秒より短いとき（1拍の和音で BPM 120 超）は、
         // 前の周の待ちが終わる前に次の周を録り始める。Single を 0.5 秒以内に押し直したときも同じ。
         // 有無（bool）で持つと、先の待ちが終わった時点で「録っていない」になり、
-        // 次の周を録っている途中に点滅が止まったり、後の待ちが終わるまで前のフレーズが鳴らせてしまう。
+        // 次の周を録っている途中に点滅が止まったり、聞き返しが後の待ちを待たずに前のフレーズを鳴らしてしまう。
         private readonly ReactiveProperty<int> _capturingCount = new(0);
 
         /// <summary>
@@ -43,17 +43,15 @@ namespace Assets.Scripts.UI
             _capturingCount.Select(count => count > 0).DistinctUntilChanged();
 
         /// <summary>
-        /// 再生できるか。録音済みのフレーズがあり、メロディを再生しておらず、フレーズを録っていないとき。
-        /// ・再生中に聞き返すと、メロディと聞き返しの鍵盤の動きがぶつかる。
-        /// ・切り出しを待っている間に聞き返すと、いま録ったばかりのフレーズではなく前のフレーズが鳴る。
+        /// 聞き返せるか。録音済みのフレーズがあるか、いまフレーズを録っているとき。
+        /// メロディの再生中でも押せる（押した側がメロディを止めてから Play を呼ぶ）。
+        /// 録っている途中なら、Play がそのフレーズの切り出しを待ってから鳴らす。
         /// </summary>
         public Observable<bool> CanPlay =>
             Observable.CombineLatest(
                 _recordedPhrase,
-                MelodyPlayer.Instance.IsPlaying,
                 _capturingCount,
-                (phrase, isMelodyPlaying, capturingCount) =>
-                    phrase != null && !isMelodyPlaying && capturingCount == 0);
+                (phrase, capturingCount) => phrase != null || capturingCount > 0);
 
         private readonly Subject<Unit> _onMicAccessFailed = new();
         public Observable<Unit> OnMicAccessFailed => _onMicAccessFailed;
@@ -185,19 +183,33 @@ namespace Assets.Scripts.UI
         }
 
         /// <summary>
-        /// 録音済みのフレーズを聞き返す。呼べるのは CanPlay が true のとき（録音済みのフレーズがあるとき）だけ。
+        /// 最新のフレーズを聞き返す。呼べるのは CanPlay が true のときだけ。メロディは呼ぶ前に止めておく。
+        /// 録っている途中や切り出し待ちのフレーズがあれば、片付いて最新に差し替わってから鳴らす。
+        /// 待っている間も再生中として表示する。
         /// </summary>
         public void Play()
         {
             StopPlayback();
             _isPlaybackActive.Value = true;
-            _playbackRoutine = StartCoroutine(PlayPhrase(_recordedPhrase.Value));
+            _playbackRoutine = StartCoroutine(PlayPhrase());
         }
 
         // 録音は MelodyPlayer を通さず自前で鳴らす。通すと転調ループ・権限の受け渡し・
         // 生徒への送信まで動いてしまい、さらに OnMelodyBegan で録音が録り直しになる。
-        private IEnumerator PlayPhrase(RecordedPhrase phrase)
+        private IEnumerator PlayPhrase()
         {
+            yield return new WaitUntil(() => _capturingCount.Value == 0);
+
+            // 初めてのフレーズを切り出せなかったとき（録音が短すぎた、マイクを開き直した）は、
+            // 待ち終わっても録音済みが無い。押せた時点では録っていたので、ここで初めて分かる。
+            var phrase = _recordedPhrase.Value;
+            if (phrase == null)
+            {
+                _isPlaybackActive.Value = false;
+                _playbackRoutine = null;
+                yield break;
+            }
+
             var piano = PianoController.Instance;
             piano.StopAllKeys(true);
 

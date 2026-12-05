@@ -27,6 +27,7 @@ namespace Assets.Scripts.UI
             english: "Microphone access is not allowed. Please check your OS privacy settings.");
 
         [SerializeField] private Button _playButton;
+        [SerializeField] private StopUI _stop;
         [SerializeField] private Button _recordToggleButton;
         [SerializeField] private GameObject _disabledGuide;
         [SerializeField, FormerlySerializedAs("_standbyGuide")] private GameObject _enabledGuide;
@@ -108,8 +109,12 @@ namespace Assets.Scripts.UI
             _blinkCoroutine = null;
         }
 
+        // メロディの再生中に押されたら、停止ボタンと同じ止め方で止めてから聞き返す。
+        // 鍵盤を押すと聞き返しが止まるのと対になり、後から押した操作が勝つ。
+        // 先に止めることで、録っている途中のフレーズが止めたところまで切り出される。
         private void OnPlayButtonClicked()
         {
+            _stop.Stop();
             PhraseRecorder.Instance.Play();
         }
 

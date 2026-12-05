@@ -40,7 +40,11 @@ namespace Assets.Scripts.UI
             }
         }
 
-        private void Stop()
+        /// <summary>
+        /// 再生中のメロディ/メトロノームを止め、生徒へも停止を送る。
+        /// 聞き返しボタンからも同じ止め方を使う。止まっているときに呼んでも何も起きない。
+        /// </summary>
+        public void Stop()
         {
             MelodyPlayer.Instance.FinishMelody();
             _network.SendStop();
