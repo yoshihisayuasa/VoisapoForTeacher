@@ -7779,8 +7779,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 19d4bd71246d35d4784f52b0f9959852, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.LessonRoom.LocalizedText
-  _japanese: "\u30E1\u30ED\u30C7\u30A3\u518D\u751F\u4E2D\u306B\u9332\u97F3"
-  _english: Records during melody
+  _japanese: "\u30D4\u30A2\u30CE\u30AF\u30EA\u30C3\u30AF\u3067\u9332\u97F3"
+  _english: Click the piano to record
 --- !u!1 &1442280622
 GameObject:
   m_ObjectHideFlags: 0
