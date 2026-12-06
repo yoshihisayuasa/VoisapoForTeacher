@@ -72,8 +72,8 @@ namespace Assets.Scripts.UI.LessonRoom
 
         private void OnRoomCreated(RoomId roomId)
         {
-            _roomIdText.text = _roomIdLabel + roomId.Value;
             _onlineLesson = new OnlineLesson(roomId);
+            _onlineLesson.ShowRoomId(_roomIdText);
             _onlineStartButton.interactable = true;
         }
 

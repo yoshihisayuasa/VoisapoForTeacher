@@ -38,7 +38,7 @@ namespace Assets.Scripts.UI
 
         public void ShowRoomId(TMP_Text text)
         {
-            text.text = _roomIdLabel + _roomId.Value;
+            text.text = _roomIdLabel + _roomId;
         }
     }
 }

@@ -59,7 +59,7 @@ namespace Assets.Scripts.UI.LessonRoom
                 return false;
             }
 
-            return _isJoined || _inputField.text.Length == RoomId.Digits;
+            return _isJoined || RoomId.TryParse(_inputField.text, out _);
         }
 
         private void RefreshButton()
@@ -71,22 +71,29 @@ namespace Assets.Scripts.UI.LessonRoom
 
         private void OnButtonClicked()
         {
-            if (!CanInteract())
+            if (_isBusy)
             {
                 return;
             }
 
-            _isBusy = true;
-            RefreshButton();
-
             if (_isJoined)
             {
+                BeginBusy();
                 _photonRoomJoiner.Leave();
+                return;
             }
-            else
+
+            if (RoomId.TryParse(_inputField.text, out var roomId))
             {
-                _photonRoomJoiner.Join(_inputField.text);
+                BeginBusy();
+                _photonRoomJoiner.Join(roomId);
             }
+        }
+
+        private void BeginBusy()
+        {
+            _isBusy = true;
+            RefreshButton();
         }
 
         private void OnJoined()

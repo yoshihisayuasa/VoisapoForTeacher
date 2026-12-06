@@ -5,7 +5,9 @@ namespace Assets.Scripts.Domain.ValueObjects
         public override bool Equals(object obj)
         {
             if (obj is T other)
+            {
                 return EqualsCore(other);
+            }
             return false;
         }
 

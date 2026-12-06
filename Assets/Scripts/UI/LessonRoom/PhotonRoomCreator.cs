@@ -138,7 +138,7 @@ namespace Assets.Scripts.UI.LessonRoom
 
             // レッスンは先生1人＋生徒1人の前提。運用ルールではなく Photon 自体に上限を守らせる。
             var options = new RoomOptions { MaxPlayers = LessonRules.MaxParticipants };
-            PhotonNetwork.CreateRoom(_pendingRoomId.Value, options);
+            PhotonNetwork.CreateRoom(_pendingRoomId.ToString(), options);
         }
     }
 }

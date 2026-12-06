@@ -1,3 +1,4 @@
+using Assets.Scripts.Domain.ValueObjects;
 using Assets.Scripts.Infrastructure;
 using R3;
 using Photon.Pun;
@@ -11,7 +12,7 @@ namespace Assets.Scripts.UI.LessonRoom
     {
         private const string _gameVersion = "0.1";
 
-        private string _input;
+        private RoomId _roomId;
         private bool _wantsToJoin;
 
         private readonly Subject<Unit> _onRoomJoined = new();
@@ -39,9 +40,9 @@ namespace Assets.Scripts.UI.LessonRoom
             _onConnectionError.Dispose();
         }
 
-        public void Join(string input)
+        public void Join(RoomId roomId)
         {
-            _input = input;
+            _roomId = roomId;
             _wantsToJoin = true;
 
             var props = new Hashtable
@@ -52,7 +53,7 @@ namespace Assets.Scripts.UI.LessonRoom
 
             if (PhotonNetwork.IsConnectedAndReady)
             {
-                PhotonNetwork.JoinRoom(_input);
+                PhotonNetwork.JoinRoom(_roomId.ToString());
             }
             else
             {
@@ -88,7 +89,7 @@ namespace Assets.Scripts.UI.LessonRoom
             // LeaveRoom後のマスター再接続でも本コールバックは発火するため、
             // 明示的に入室を要求しているときだけ入室する（自動再入室を防ぐ）。
             if (!_wantsToJoin) return;
-            PhotonNetwork.JoinRoom(_input);
+            PhotonNetwork.JoinRoom(_roomId.ToString());
         }
 
         public override void OnJoinedRoom()
