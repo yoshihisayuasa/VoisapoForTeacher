@@ -10,8 +10,8 @@ namespace Assets.Scripts.UI
     public sealed class InPersonLessonFeature : MonoBehaviour
     {
         private static readonly LocalizedMessage Notice = new(
-            japanese: "この機能は対面レッスンで使えます。",
-            english: "This feature is available in in-person lessons.");
+            japanese: "この機能は対面レッスン限定です。",
+            english: "This feature is only available in in-person lessons.");
 
         private void Awake()
         {
