@@ -103,7 +103,7 @@ namespace Assets.Scripts.Infrastructure
 
         private static string StoreIdOf(SubscriptionPlan plan)
         {
-            return plan == SubscriptionPlan.Monthly ? MonthlyStoreId : YearlyStoreId;
+            return plan.Choose(MonthlyStoreId, YearlyStoreId);
         }
 
 #if ENABLE_WINMD_SUPPORT

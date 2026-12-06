@@ -152,7 +152,7 @@ namespace Assets.Scripts.Infrastructure
 
         private static string ProductIdOf(SubscriptionPlan plan)
         {
-            return plan == SubscriptionPlan.Monthly ? MonthlyProductId : YearlyProductId;
+            return plan.Choose(MonthlyProductId, YearlyProductId);
         }
 
         private void OnTransactionsRestored(bool success, string error)

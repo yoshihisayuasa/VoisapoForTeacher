@@ -25,7 +25,7 @@ namespace Assets.Scripts.Domain.ValueObjects
 
         public string PriceOf(SubscriptionPlan plan)
         {
-            return plan == SubscriptionPlan.Monthly ? _monthly : _yearly;
+            return plan.Choose(_monthly, _yearly);
         }
 
         protected override bool EqualsCore(PlanPrices other)
