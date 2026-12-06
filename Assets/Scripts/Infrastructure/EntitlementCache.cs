@@ -1,5 +1,6 @@
 using Assets.Scripts.Domain.ValueObjects;
 using System;
+using System.IO;
 using UnityEngine;
 
 namespace Assets.Scripts.Infrastructure
@@ -24,14 +25,14 @@ namespace Assets.Scripts.Infrastructure
         public static Entitlement Load()
         {
             string path = GetPath();
-            if (!System.IO.File.Exists(path))
+            if (!File.Exists(path))
             {
                 return Entitlement.Free;
             }
 
             try
             {
-                var data = JsonUtility.FromJson<EntitlementData>(System.IO.File.ReadAllText(path));
+                var data = JsonUtility.FromJson<EntitlementData>(File.ReadAllText(path));
                 if (data.ExpiresAtUtcTicks <= 0)
                 {
                     return Entitlement.Free;
@@ -50,7 +51,7 @@ namespace Assets.Scripts.Infrastructure
             try
             {
                 var data = new EntitlementData { ExpiresAtUtcTicks = expiresAtUtcTicks };
-                System.IO.File.WriteAllText(GetPath(), JsonUtility.ToJson(data, true));
+                File.WriteAllText(GetPath(), JsonUtility.ToJson(data, true));
             }
             catch (Exception ex)
             {
@@ -59,7 +60,7 @@ namespace Assets.Scripts.Infrastructure
         }
 
         private static string GetPath()
-            => System.IO.Path.Combine(Application.persistentDataPath, FileName + ".json");
+            => Path.Combine(Application.persistentDataPath, FileName + ".json");
 
         [Serializable]
         private class EntitlementData
