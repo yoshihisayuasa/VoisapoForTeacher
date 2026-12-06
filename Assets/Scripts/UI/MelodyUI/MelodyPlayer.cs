@@ -218,14 +218,19 @@ namespace Assets.Scripts.UI.MelodyUI
 
         void IMelodyPlaybackContext.NotifyTeacherPlayStatus() => NotifyTeacherPlayStatus();
 
-        bool IMelodyPlaybackContext.ShouldContinueAutoKeyChange()
-            => _authority.HasToken && _autoKeyChangeState.IsActive();
+        bool IMelodyPlaybackContext.TryNextAutoKeyChangeRoot(out PianoNote nextKey)
+        {
+            if (_authority.HasToken && _autoKeyChangeState.TryGetLoopStep(out var step))
+            {
+                nextKey = _playingRoot + step;
+                return true;
+            }
+            nextKey = null;
+            return false;
+        }
 
         bool IMelodyPlaybackContext.TryPassBatonAtBoundary()
             => _authority.TryPassBatonAtBoundary(SoundPlayManager.Instance.IsSoundPlay, _playingRoot);
-
-        PianoNote IMelodyPlaybackContext.NextAutoKeyChangeRoot()
-            => _playingRoot + _autoKeyChangeState.NextRootStep();
 
         void IMelodyPlaybackContext.AdvanceTo(PianoNote nextKey)
             => AdvanceTo(nextKey);

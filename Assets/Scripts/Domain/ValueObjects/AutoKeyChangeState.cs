@@ -1,5 +1,3 @@
-using System;
-
 namespace Assets.Scripts.Domain.ValueObjects
 {
     /// <summary>
@@ -18,24 +16,23 @@ namespace Assets.Scripts.Domain.ValueObjects
     /// </summary>
     public static class AutoKeyChangeStateExtensions
     {
-        public static bool IsActive(this AutoKeyChangeState state)
-        {
-            return state != AutoKeyChangeState.None;
-        }
-
         /// <summary>
-        /// ループ再生1周ごとの移調量。
-        /// 自動キー変更が有効（<see cref="IsActive"/>）なときだけ呼ぶ。
+        /// ループ再生1周ごとの移調量。自動キー変更しない（None）なら false を返し、step は null になる。
         /// </summary>
-        public static Interval NextRootStep(this AutoKeyChangeState state)
+        public static bool TryGetLoopStep(this AutoKeyChangeState state, out Interval step)
         {
-            int step = state switch
+            switch (state)
             {
-                AutoKeyChangeState.Up   => 1,
-                AutoKeyChangeState.Down => -1,
-                _                       => throw new InvalidOperationException($"自動キー変更が無効な状態で移調量を求めた: {state}"),
-            };
-            return new Interval(step);
+                case AutoKeyChangeState.Up:
+                    step = new Interval(1);
+                    return true;
+                case AutoKeyChangeState.Down:
+                    step = new Interval(-1);
+                    return true;
+                default:
+                    step = null;
+                    return false;
+            }
         }
 
         /// <summary>

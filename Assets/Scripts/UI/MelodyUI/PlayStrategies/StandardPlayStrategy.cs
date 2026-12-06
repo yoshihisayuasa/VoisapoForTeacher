@@ -28,7 +28,7 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
             // 周のルートは Context が持つものだけを使い、piano.SelectedKey は読まない。
             // SelectedKey は先生のマウスホバーでも動く「表示上の選択」で、鍵盤を横切っただけで
             // 変わる。これを読み戻すと、転調先もバトンに載せるキーもカーソル位置に飛ぶ。
-            while (Context.ShouldContinueAutoKeyChange())
+            while (Context.TryNextAutoKeyChangeRoot(out var nextKey))
             {
                 piano.StopAllKeys(true);
 
@@ -39,8 +39,6 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
                 {
                     yield break;
                 }
-
-                var nextKey = Context.NextAutoKeyChangeRoot();
 
                 if (!melody.IsPlayableAt(nextKey, piano.KeyCount))
                 {

@@ -36,14 +36,14 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
         /// <summary>演奏として終了する（演奏済み色は保持、録音停止は遅延）。離鍵停止・自動転調の自然終了で使う。</summary>
         void FinishMelody();
 
-        /// <summary>自動転調ループを続けてよいか（トークン保持かつ転調が有効）。</summary>
-        bool ShouldContinueAutoKeyChange();
+        /// <summary>
+        /// 自動転調ループを続けるなら、いま鳴らしているルートから転調方向に沿った次のルート音を返す。
+        /// 続けない（トークンを持たない、または転調が無効）なら false を返し、nextKey は null になる。
+        /// </summary>
+        bool TryNextAutoKeyChangeRoot(out PianoNote nextKey);
 
         /// <summary>周境界で、もう音源側でなければトークンを返上してバトンを渡す。渡したら true。</summary>
         bool TryPassBatonAtBoundary();
-
-        /// <summary>いま鳴らしているルートから、転調方向に沿った次のルート音を返す。</summary>
-        PianoNote NextAutoKeyChangeRoot();
 
         /// <summary>
         /// 次の周のルートを確定する（再生位置の更新・鍵盤の選択・描画側への送信）。
