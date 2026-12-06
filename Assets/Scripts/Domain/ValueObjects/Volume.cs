@@ -22,7 +22,14 @@ namespace Assets.Scripts.Domain.ValueObjects
             return new Volume(Value * multiplier);
         }
 
-        protected override bool EqualsCore(Volume other) => Value.Equals(other.Value);
-        protected override int GetHashCodeCore() => Value.GetHashCode();
+        protected override bool EqualsCore(Volume other)
+        {
+            return Value.Equals(other.Value);
+        }
+
+        protected override int GetHashCodeCore()
+        {
+            return Value.GetHashCode();
+        }
     }
 }
