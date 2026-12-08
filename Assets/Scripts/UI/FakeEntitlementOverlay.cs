@@ -22,6 +22,7 @@ namespace Assets.Scripts.UI
         {
             ("未購入", FakePurchaseGateway.FakeState.NotPurchased),
             ("購入済み", FakePurchaseGateway.FakeState.Purchased),
+            ("1分で期限切れ", FakePurchaseGateway.FakeState.ExpiringSoon),
             ("期限切れ", FakePurchaseGateway.FakeState.Expired),
         };
 

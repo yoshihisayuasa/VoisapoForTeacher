@@ -11,10 +11,11 @@ namespace Assets.Scripts.Editor
     {
         private const string NotPurchasedPath = "Tools/Voisapo/課金状態/未購入";
         private const string PurchasedPath = "Tools/Voisapo/課金状態/購入済み";
+        private const string ExpiringSoonPath = "Tools/Voisapo/課金状態/まもなく期限切れ（1分後）";
         private const string ExpiredPath = "Tools/Voisapo/課金状態/期限切れ";
         private const string OfflinePath = "Tools/Voisapo/課金状態/通信できない";
 
-        // 購入状態の 3 つ（既定 1000）と区切り線で分けるため、優先度を 11 以上離す。
+        // 購入状態の 4 つ（既定 1000）と区切り線で分けるため、優先度を 11 以上離す。
         private const int OfflinePriority = 1100;
 
         [MenuItem(NotPurchasedPath)]
@@ -24,6 +25,10 @@ namespace Assets.Scripts.Editor
         [MenuItem(PurchasedPath)]
         private static void SetPurchased()
             => FakePurchaseGateway.State = FakePurchaseGateway.FakeState.Purchased;
+
+        [MenuItem(ExpiringSoonPath)]
+        private static void SetExpiringSoon()
+            => FakePurchaseGateway.State = FakePurchaseGateway.FakeState.ExpiringSoon;
 
         [MenuItem(ExpiredPath)]
         private static void SetExpired()
@@ -40,6 +45,10 @@ namespace Assets.Scripts.Editor
         [MenuItem(PurchasedPath, isValidateFunction: true)]
         private static bool ValidatePurchased()
             => Check(PurchasedPath, FakePurchaseGateway.FakeState.Purchased);
+
+        [MenuItem(ExpiringSoonPath, isValidateFunction: true)]
+        private static bool ValidateExpiringSoon()
+            => Check(ExpiringSoonPath, FakePurchaseGateway.FakeState.ExpiringSoon);
 
         [MenuItem(ExpiredPath, isValidateFunction: true)]
         private static bool ValidateExpired()

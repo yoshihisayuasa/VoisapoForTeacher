@@ -8,7 +8,9 @@ using UnityEngine;
 namespace Assets.Scripts.Infrastructure
 {
     /// <summary>
-    /// 開発用のフェイク（エディタと Development Build で使う）。未購入 / 購入済み / 期限切れ を切り替えて動作を確認する。
+    /// 開発用のフェイク（エディタと Development Build で使う）。未購入 / 購入済み / まもなく期限切れ / 期限切れ を切り替えて動作を確認する。
+    /// 「まもなく期限切れ」は、起動中に期限をまたいでもプレミアムのまま使えることと、
+    /// オフラインのまま期限を過ぎてから起動すると Free に落ちることを確かめるためのもの。
     /// 購入状態とは別に「通信できない」をオンにでき、オンの間は照会・購入・復元がすべて Unavailable を返す
     /// （オフライン起動や、購入・復元の失敗を確認するため）。
     /// 切り替えはエディタでは Tools > Voisapo > 課金状態 メニュー、Development Build では画面右下のデバッグ表示から行い、
@@ -21,6 +23,8 @@ namespace Assets.Scripts.Infrastructure
             NotPurchased,
             Purchased,
             Expired,
+            // PlayerPrefs に数値で保存しているため、既存の値を変えないよう末尾に足す。
+            ExpiringSoon,
         }
 
         private const string StateKey = "Voisapo.FakeEntitlementState";
@@ -28,6 +32,9 @@ namespace Assets.Scripts.Infrastructure
 
         /// <summary>購入済みとして扱うときの残り期間。</summary>
         private static readonly TimeSpan PurchasedDuration = TimeSpan.FromDays(30);
+
+        /// <summary>まもなく期限切れとして扱うときの残り期間。</summary>
+        private static readonly TimeSpan ExpiringSoonDuration = TimeSpan.FromMinutes(1);
 
         public static FakeState State
         {
@@ -91,6 +98,8 @@ namespace Assets.Scripts.Infrastructure
             {
                 case FakeState.Purchased:
                     return Entitlement.PremiumUntil(DateTimeOffset.UtcNow + PurchasedDuration);
+                case FakeState.ExpiringSoon:
+                    return Entitlement.PremiumUntil(DateTimeOffset.UtcNow + ExpiringSoonDuration);
                 case FakeState.Expired:
                     return Entitlement.PremiumUntil(DateTimeOffset.UtcNow - TimeSpan.FromDays(1));
                 default:
