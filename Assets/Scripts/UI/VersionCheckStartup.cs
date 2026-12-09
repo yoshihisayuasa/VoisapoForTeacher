@@ -20,8 +20,7 @@ namespace Assets.Scripts.UI
             var fetcher = new JsonVersionFetcher(_versionJsonUrl);
             var result = await fetcher.FetchLatestAsync();
 
-            if (result.HasUpdate)
-                ShowUpdatePopup(result.LatestVersion, result.DownloadUrl);
+            result.IfUpdateAvailable(ShowUpdatePopup);
         }
 
         private void ShowUpdatePopup(AppVersion latestVersion, string downloadUrl)

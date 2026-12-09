@@ -1,3 +1,4 @@
+using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.Domain.ValueObjects;
 using Cysharp.Threading.Tasks;
 using System;
@@ -8,6 +9,12 @@ namespace Assets.Scripts.Infrastructure
 {
     public sealed class JsonVersionFetcher
     {
+        /// <summary>
+        /// 応答を待つ上限（秒）。確認は待たずに走らせているため、電波の弱い場所で待ち続けると
+        /// 遅れて届いた結果でレッスンの途中に更新案内が出てしまう。届かなければ早めに諦める。
+        /// </summary>
+        private const int TimeoutSeconds = 10;
+
         private readonly string _jsonUrl;
 
         public JsonVersionFetcher(string jsonUrl)
@@ -18,15 +25,11 @@ namespace Assets.Scripts.Infrastructure
         public async UniTask<VersionCheckResult> FetchLatestAsync()
         {
             using var request = UnityWebRequest.Get(_jsonUrl);
+            request.timeout = TimeoutSeconds;
             try
             {
+                // 通信の失敗・タイムアウト・エラー応答（404 など）は UniTask が例外にするため、下の catch で扱う。
                 await request.SendWebRequest();
-
-                if (request.result != UnityWebRequest.Result.Success)
-                {
-                    Debug.LogWarning($"[VersionCheck] 取得失敗: {_jsonUrl} ({request.error})");
-                    return VersionCheckResult.FetchFailed();
-                }
 
                 var data = JsonUtility.FromJson<VersionJson>(request.downloadHandler.text);
 
@@ -34,7 +37,7 @@ namespace Assets.Scripts.Infrastructure
                 if (!AppVersion.TryCreate(data.StoreVersion(), out var storeVersion))
                 {
                     Debug.LogWarning($"[VersionCheck] JSON のバージョンが未設定または不正: '{data.StoreVersion()}'");
-                    return VersionCheckResult.FetchFailed();
+                    return VersionCheckResult.FetchFailed;
                 }
 
                 var currentVersion = CurrentAppVersion.Value;
@@ -45,12 +48,12 @@ namespace Assets.Scripts.Infrastructure
                     return VersionCheckResult.UpdateAvailable(storeVersion, data.DownloadUrl());
                 }
 
-                return VersionCheckResult.UpToDate();
+                return VersionCheckResult.UpToDate;
             }
             catch (Exception ex)
             {
-                Debug.LogWarning($"[VersionCheck] JSON取得失敗: {ex.Message}");
-                return VersionCheckResult.FetchFailed();
+                Debug.LogWarning($"[VersionCheck] 取得失敗: {_jsonUrl} ({ex.Message})");
+                return VersionCheckResult.FetchFailed;
             }
         }
 
@@ -78,14 +81,18 @@ namespace Assets.Scripts.Infrastructure
             public string StoreVersion()
             {
                 if (AppMode.IsTeacher)
+                {
                     return IsMac ? versionMac : versionWindows;
+                }
                 return IsIPhone ? studentVersioniPhone : studentVersionAndroid;
             }
 
             public string DownloadUrl()
             {
                 if (AppMode.IsTeacher)
+                {
                     return IsMac ? downloadUrlMac : downloadUrlWindows;
+                }
                 return IsIPhone ? studentDownloadUrliPhone : studentDownloadUrlAndroid;
             }
         }
