@@ -51,7 +51,10 @@ namespace Assets.Scripts.Infrastructure
                     .Replace("*", "")
                     .Replace("Octave Rpeat", "Octave Repeat")
                     .Replace(" 5tone", "5tone");
-                if (string.IsNullOrEmpty(name)) continue;
+                if (string.IsNullOrEmpty(name))
+                {
+                    continue;
+                }
 
                 var noteArr = type.GetField($"ScaleNote{i}")?.GetValue(legacy) as int[];
                 var beatArr = type.GetField($"ScaleBeat{i}")?.GetValue(legacy) as int[];

@@ -42,7 +42,10 @@ namespace Assets.Scripts.Infrastructure
             {
                 try
                 {
-                    if (string.IsNullOrEmpty(data.Name)) continue;
+                    if (string.IsNullOrEmpty(data.Name))
+                    {
+                        continue;
+                    }
                     entries.Add(new SavedMelody(ToMelody(data), data.Position));
                 }
                 catch (Exception ex)
