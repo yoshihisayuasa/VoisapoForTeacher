@@ -1,25 +1,23 @@
-// Mac ビルドは Unity IAP（com.unity.purchasing）に依存する。
-// パッケージが入っていないまま Mac 向けにビルドすると課金が丸ごと無効になってしまうため、
-// 黙って Free を返さずビルドを止める。
-#if UNITY_STANDALONE_OSX && !UNITY_EDITOR && !UNITY_PURCHASING
-#error Mac ビルドには In-App Purchasing パッケージ（com.unity.purchasing）が必要です。Package Manager から追加してください。
-#endif
-
-#if UNITY_PURCHASING
+// Mac ビルドでだけ使うが、Editor でもコンパイルして壊れたらすぐ気づけるようにする
+// （Editor では PurchaseGatewayFactory がフェイクを返すので、生成はされない）。
+#if UNITY_STANDALONE_OSX || UNITY_EDITOR
 using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.Domain.ValueObjects;
 using Cysharp.Threading.Tasks;
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Purchasing;
+// Unity IAP にも Entitlement という型があるため、課金状態はドメインのものを指す。
+using Entitlement = Assets.Scripts.Domain.ValueObjects.Entitlement;
 
 namespace Assets.Scripts.Infrastructure
 {
     /// <summary>
-    /// Mac App Store の自動更新サブスクリプション。Unity IAP のラッパー。
-    /// 購読の有効期限はレシートの購読情報（SubscriptionManager）から取得する。
+    /// Mac App Store の自動更新サブスクリプション。Unity IAP 5（StoreKit 2）のラッパー。
+    /// 購読の有効期限は、ストアから取得した取引の購読情報から読む。
     /// </summary>
-    public sealed class MacAppStorePurchaseGateway : IPurchaseGateway, IStoreListener
+    public sealed class MacAppStorePurchaseGateway : IPurchaseGateway
     {
         // App Store Connect で登録したサブスクリプションの Product ID に差し替えること。
         private const string MonthlyProductId = "getsugaku1900";
@@ -27,32 +25,50 @@ namespace Assets.Scripts.Infrastructure
 
         public string ManagementUrl => "macappstores://apps.apple.com/account/subscriptions";
 
-        private IStoreController _controller;
-        private IAppleExtensions _apple;
+        private readonly StoreController _store = UnityIAPServices.StoreController();
 
-        private UniTaskCompletionSource<bool> _initialization;
-        private UniTaskCompletionSource<EntitlementResult> _purchase;
-        private UniTaskCompletionSource<EntitlementResult> _restoration;
+        private UniTaskCompletionSource _productsFetch;
+        private UniTaskCompletionSource<EntitlementResult> _purchasesFetch;
+        private UniTaskCompletionSource<bool> _purchase;
+
+        public MacAppStorePurchaseGateway()
+        {
+            // 接続できないときに待ち続けず、すぐ失敗させる。やり直しは次の呼び出しで行う（EnsureReadyAsync）。
+            _store.SetStoreReconnectionRetryPolicyOnDisconnection(null);
+
+            _store.OnStoreConnected += OnStoreConnected;
+            _store.OnStoreDisconnected += OnStoreDisconnected;
+            _store.OnProductsFetched += OnProductsFetched;
+            _store.OnProductsFetchFailed += OnProductsFetchFailed;
+            _store.OnPurchasesFetched += OnPurchasesFetched;
+            _store.OnPurchasesFetchFailed += OnPurchasesFetchFailed;
+            _store.OnPurchasePending += OnPurchasePending;
+            _store.OnPurchaseConfirmed += OnPurchaseConfirmed;
+            _store.OnPurchaseFailed += OnPurchaseFailed;
+            _store.OnPurchaseDeferred += OnPurchaseDeferred;
+        }
 
         public async UniTask<EntitlementResult> FetchEntitlementAsync()
         {
-            if (!await EnsureInitializedAsync())
+            if (!await EnsureReadyAsync())
             {
                 return EntitlementResult.Unavailable;
             }
-            return EntitlementResult.Fetched(CurrentEntitlement());
+            return await FetchPurchasesAsync();
         }
 
         public async UniTask<EntitlementResult> PurchaseAsync(SubscriptionPlan plan)
         {
-            if (!await EnsureInitializedAsync())
+            if (!await EnsureReadyAsync())
             {
                 return EntitlementResult.Unavailable;
             }
-
-            _purchase = new UniTaskCompletionSource<EntitlementResult>();
-            _controller.InitiatePurchase(ProductIdOf(plan));
-            return await _purchase.Task;
+            if (!await PurchaseProductAsync(ProductIdOf(plan)))
+            {
+                return EntitlementResult.Unavailable;
+            }
+            // 購入した取引を含めて、ストアの購読状態を取り直す。
+            return await FetchPurchasesAsync();
         }
 
         /// <summary>
@@ -60,19 +76,20 @@ namespace Assets.Scripts.Infrastructure
         /// </summary>
         public async UniTask<EntitlementResult> RestoreAsync()
         {
-            if (!await EnsureInitializedAsync())
+            if (!await EnsureReadyAsync())
             {
                 return EntitlementResult.Unavailable;
             }
-
-            _restoration = new UniTaskCompletionSource<EntitlementResult>();
-            _apple.RestoreTransactions(OnTransactionsRestored);
-            return await _restoration.Task;
+            if (!await RestoreTransactionsAsync())
+            {
+                return EntitlementResult.Unavailable;
+            }
+            return await FetchPurchasesAsync();
         }
 
         public async UniTask<PlanPrices> GetPlanPricesAsync()
         {
-            if (!await EnsureInitializedAsync())
+            if (!await EnsureReadyAsync())
             {
                 return PlanPrices.Unavailable;
             }
@@ -82,41 +99,113 @@ namespace Assets.Scripts.Infrastructure
                 LocalizedPriceOf(YearlyProductId));
         }
 
-        private async UniTask<bool> EnsureInitializedAsync()
+        // ── 接続と商品情報 ──────────────────────────────────────────
+
+        /// <summary>
+        /// ストアへの接続と商品情報がそろっているかを確かめ、足りなければその場で取り直す。
+        /// 起動時にオフラインだった・途中で接続が切れた場合も、ネットが戻れば次の呼び出しから使えるようになる。
+        /// 商品情報が無いまま取引を取ると、取引がサブスクリプションだと分からず期限を読めない（Free に見えてしまう）ため、
+        /// 商品情報がそろわなければ照会もしない。
+        /// </summary>
+        private async UniTask<bool> EnsureReadyAsync()
         {
-            if (_controller != null)
+            if (!await EnsureConnectedAsync())
             {
-                return true;
+                return false;
+            }
+            if (!HasProducts())
+            {
+                await FetchProductsAsync();
+            }
+            return HasProducts();
+        }
+
+        private async UniTask<bool> EnsureConnectedAsync()
+        {
+            // 接続中に呼び直すと接続をやり直してしまうため、切れているときだけ接続する。
+            // 接続の途中で重ねて呼ばれた場合は、Unity IAP が同じ接続の完了を返す。
+            if (_store.GetConnectionState() != ConnectionState.Connected)
+            {
+                await _store.Connect();
+            }
+            return _store.GetConnectionState() == ConnectionState.Connected;
+        }
+
+        private bool HasProducts()
+        {
+            return _store.GetProductById(MonthlyProductId) != null
+                && _store.GetProductById(YearlyProductId) != null;
+        }
+
+        /// <summary>
+        /// 商品情報を取り直す。取得中に重ねて呼ばれたら（価格の表示と購入が重なったなど）、同じ取得の完了を待つ。
+        /// </summary>
+        private UniTask FetchProductsAsync()
+        {
+            if (_productsFetch != null)
+            {
+                return _productsFetch.Task;
             }
 
-            if (_initialization == null)
+            // 未接続だと取得の中から失敗が同期的に返り、フィールドは空に戻る。そのためローカルで持つ。
+            var productsFetch = new UniTaskCompletionSource();
+            _productsFetch = productsFetch;
+            _store.FetchProductsWithNoRetries(new List<ProductDefinition>
             {
-                _initialization = new UniTaskCompletionSource<bool>();
+                new(MonthlyProductId, ProductType.Subscription),
+                new(YearlyProductId, ProductType.Subscription),
+            });
+            return productsFetch.Task;
+        }
 
-                var builder = ConfigurationBuilder.Instance(StandardPurchasingModule.Instance());
-                builder.AddProduct(MonthlyProductId, ProductType.Subscription);
-                builder.AddProduct(YearlyProductId, ProductType.Subscription);
-                UnityPurchasing.Initialize(this, builder);
+        private void CompleteProductsFetch()
+        {
+            var productsFetch = _productsFetch;
+            _productsFetch = null;
+            productsFetch?.TrySetResult();
+        }
+
+        // ── 購読状態の照会 ──────────────────────────────────────────
+
+        /// <summary>
+        /// ストアから取引を取り直し、購読状態を返す。照会中に重ねて呼ばれたら、その結果を共有する。
+        /// </summary>
+        private UniTask<EntitlementResult> FetchPurchasesAsync()
+        {
+            if (_purchasesFetch != null)
+            {
+                return _purchasesFetch.Task;
             }
 
-            return await _initialization.Task;
+            // 未接続だと FetchPurchases の中から失敗が同期的に返り、フィールドは空に戻る。そのためローカルで持つ。
+            var purchasesFetch = new UniTaskCompletionSource<EntitlementResult>();
+            _purchasesFetch = purchasesFetch;
+            _store.FetchPurchases();
+            return purchasesFetch.Task;
+        }
+
+        private void CompletePurchasesFetch(EntitlementResult result)
+        {
+            var purchasesFetch = _purchasesFetch;
+            _purchasesFetch = null;
+            purchasesFetch?.TrySetResult(result);
         }
 
         /// <summary>
         /// 月額／年額のうち最も遅い期限を採用する。プラン変更の直後は
-        /// 両方のレシートが一時的に残りうるため。
+        /// 両方の取引が一時的に残りうるため。承認待ち（Deferred）の取引は支払いが済んでいないので数えない。
         /// </summary>
-        private Entitlement CurrentEntitlement()
+        private static Entitlement LatestEntitlementOf(Orders orders)
         {
             var latest = DateTimeOffset.MinValue;
-
-            foreach (var productId in new[] { MonthlyProductId, YearlyProductId })
+            foreach (var order in orders.ConfirmedOrders)
             {
-                var expiresAt = ExpirationOf(productId);
-                if (expiresAt > latest)
-                {
-                    latest = expiresAt;
-                }
+                latest = Later(latest, ExpirationOf(order));
+            }
+            // 支払い済みで、まだ完了処理をしていない取引。OnPurchasePending で完了させる。
+            foreach (var order in orders.PendingOrders)
+            {
+                latest = Later(latest, ExpirationOf(order));
             }
 
             return latest == DateTimeOffset.MinValue
@@ -124,30 +213,84 @@ namespace Assets.Scripts.Infrastructure
                 : Entitlement.PremiumUntil(latest);
         }
 
-        private DateTimeOffset ExpirationOf(string productId)
+        private static DateTimeOffset ExpirationOf(Order order)
         {
-            var product = _controller.products.WithID(productId);
-            if (product == null || !product.hasReceipt)
+            var latest = DateTimeOffset.MinValue;
+            foreach (var product in order.Info.PurchasedProductInfo)
+            {
+                latest = Later(latest, ExpirationOf(product));
+            }
+            return latest;
+        }
+
+        private static DateTimeOffset ExpirationOf(IPurchasedProductInfo product)
+        {
+            if (product.productId != MonthlyProductId && product.productId != YearlyProductId)
             {
                 return DateTimeOffset.MinValue;
             }
 
-            try
+            var subscription = product.subscriptionInfo;
+            if (subscription == null)
             {
-                var info = new SubscriptionManager(product, null).getSubscriptionInfo();
-                return new DateTimeOffset(info.getExpireDate().ToUniversalTime(), TimeSpan.Zero);
-            }
-            catch (Exception ex)
-            {
-                Debug.LogWarning($"[Entitlement] 購読情報の解析に失敗（{productId}）: {ex.Message}");
                 return DateTimeOffset.MinValue;
             }
+
+            // 返金などで Apple が取り消した取引は、期限が残っていても使わせない。
+            if (subscription.GetCancelDate() != DateTime.MinValue)
+            {
+                return DateTimeOffset.MinValue;
+            }
+
+            // 期限は Unity IAP が UTC で返す。期限が無い（取れない）ときは DateTime.MinValue。
+            var expiresAt = subscription.GetExpireDate();
+            if (expiresAt == DateTime.MinValue)
+            {
+                return DateTimeOffset.MinValue;
+            }
+            return new DateTimeOffset(DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc));
+        }
+
+        private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b)
+        {
+            return a > b ? a : b;
+        }
+
+        // ── 購入・復元 ──────────────────────────────────────────────
+
+        private UniTask<bool> PurchaseProductAsync(string productId)
+        {
+            // 商品が見つからないと PurchaseProduct の中から失敗が同期的に返るため、ローカルで持つ。
+            var purchase = new UniTaskCompletionSource<bool>();
+            _purchase = purchase;
+            _store.PurchaseProduct(productId);
+            return purchase.Task;
+        }
+
+        private void CompletePurchase(bool succeeded)
+        {
+            var purchase = _purchase;
+            _purchase = null;
+            purchase?.TrySetResult(succeeded);
+        }
+
+        private UniTask<bool> RestoreTransactionsAsync()
+        {
+            var restoration = new UniTaskCompletionSource<bool>();
+            _store.RestoreTransactions((success, error) =>
+            {
+                if (!success)
+                {
+                    Debug.LogWarning($"[Entitlement] 購入の復元に失敗: {error}");
+                }
+                restoration.TrySetResult(success);
+            });
+            return restoration.Task;
         }
 
         private string LocalizedPriceOf(string productId)
         {
-            var product = _controller.products.WithID(productId);
-            return product?.metadata.localizedPriceString;
+            return _store.GetProductById(productId)?.metadata.localizedPriceString;
         }
 
         private static string ProductIdOf(SubscriptionPlan plan)
@@ -155,50 +298,75 @@ namespace Assets.Scripts.Infrastructure
             return plan.Choose(MonthlyProductId, YearlyProductId);
         }
 
-        private void OnTransactionsRestored(bool success, string error)
+        // ── StoreController のイベント ─────────────────────────────
+
+        private void OnStoreConnected()
         {
-            if (!success)
+            Debug.Log("[Entitlement] App Store に接続しました");
+        }
+
+        private void OnStoreDisconnected(StoreConnectionFailureDescription failure)
+        {
+            Debug.LogWarning($"[Entitlement] App Store に接続できません: {failure.Message}");
+        }
+
+        private void OnProductsFetched(List<Product> products)
+        {
+            CompleteProductsFetch();
+        }
+
+        private void OnProductsFetchFailed(ProductFetchFailed failure)
+        {
+            Debug.LogWarning($"[Entitlement] 商品情報の取得に失敗: {failure.FailureReason}");
+            CompleteProductsFetch();
+        }
+
+        private void OnPurchasesFetched(Orders orders)
+        {
+            CompletePurchasesFetch(EntitlementResult.Fetched(LatestEntitlementOf(orders)));
+        }
+
+        private void OnPurchasesFetchFailed(PurchasesFetchFailureDescription failure)
+        {
+            Debug.LogWarning($"[Entitlement] 購入履歴の取得に失敗: {failure.FailureReason} {failure.Message}");
+            CompletePurchasesFetch(EntitlementResult.Unavailable);
+        }
+
+        /// <summary>
+        /// 支払いが済んだ取引は、購入中かどうかに関わらず完了させる（自動更新や前回の起動で終わらなかった取引も来る）。
+        /// 完了させないと、ストアが同じ取引を何度も送ってくる。
+        /// </summary>
+        private void OnPurchasePending(PendingOrder order)
+        {
+            _store.ConfirmPurchase(order);
+        }
+
+        private void OnPurchaseConfirmed(Order order)
+        {
+            // 完了処理に失敗したときも、このイベントに FailedOrder として届く（Unity IAP の仕様）。
+            if (order is FailedOrder failed)
             {
-                Debug.LogWarning($"[Entitlement] 購入の復元に失敗: {error}");
-                _restoration.TrySetResult(EntitlementResult.Unavailable);
+                Debug.LogWarning($"[Entitlement] 購入の完了処理に失敗: {failed.FailureReason} {failed.Details}");
+                CompletePurchase(false);
                 return;
             }
-            _restoration.TrySetResult(EntitlementResult.Fetched(CurrentEntitlement()));
+            CompletePurchase(true);
         }
 
-        // ── IStoreListener ──────────────────────────────────────────
-
-        public void OnInitialized(IStoreController controller, IExtensionProvider extensions)
+        private void OnPurchaseFailed(FailedOrder order)
         {
-            _controller = controller;
-            _apple = extensions.GetExtension<IAppleExtensions>();
-            _initialization.TrySetResult(true);
+            Debug.LogWarning($"[Entitlement] 購入に失敗: {order.FailureReason} {order.Details}");
+            CompletePurchase(false);
         }
 
-        public void OnInitializeFailed(InitializationFailureReason error)
+        /// <summary>
+        /// 保護者の承認待ち（ファミリー共有の「承認と購入のリクエスト」）。承認されると OnPurchasePending から届く。
+        /// それまで購入画面を待たせないよう、いったん失敗として返す。
+        /// </summary>
+        private void OnPurchaseDeferred(DeferredOrder order)
         {
-            OnInitializeFailed(error, null);
-        }
-
-        public void OnInitializeFailed(InitializationFailureReason error, string message)
-        {
-            Debug.LogWarning($"[Entitlement] Unity IAP の初期化に失敗: {error} {message}");
-
-            // 次回の呼び出しで初期化をやり直せるようにする（一時的なネットワーク断からの復帰）。
-            _initialization.TrySetResult(false);
-            _initialization = null;
-        }
-
-        public PurchaseProcessingResult ProcessPurchase(PurchaseEventArgs purchaseEvent)
-        {
-            _purchase?.TrySetResult(EntitlementResult.Fetched(CurrentEntitlement()));
-            return PurchaseProcessingResult.Complete;
-        }
-
-        public void OnPurchaseFailed(Product product, PurchaseFailureReason failureReason)
-        {
-            Debug.LogWarning($"[Entitlement] 購入に失敗: {failureReason}");
-            _purchase?.TrySetResult(EntitlementResult.Unavailable);
+            Debug.Log("[Entitlement] 購入が承認待ちになりました");
+            CompletePurchase(false);
         }
     }
 }
