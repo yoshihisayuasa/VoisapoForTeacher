@@ -43,12 +43,7 @@ namespace Assets.Scripts.Infrastructure
                 var currentVersion = CurrentAppVersion.Value;
                 Debug.Log($"[VersionCheck] ストア {storeVersion} / 自分 {currentVersion}");
 
-                if (storeVersion.IsNewerThan(currentVersion))
-                {
-                    return VersionCheckResult.UpdateAvailable(storeVersion, data.DownloadUrl());
-                }
-
-                return VersionCheckResult.UpToDate;
+                return VersionCheckResult.Compare(storeVersion, currentVersion, data.DownloadUrl());
             }
             catch (Exception ex)
             {

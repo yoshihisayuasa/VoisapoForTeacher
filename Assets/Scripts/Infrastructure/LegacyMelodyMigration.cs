@@ -17,10 +17,12 @@ namespace Assets.Scripts.Infrastructure
 
         /// <summary>
         /// 旧フォーマットのJSON文字列をメロディへ復元する。旧フォーマットとして読めなければ空を返す。
+        /// 旧フォーマットのスロット位置（ScalePos）は現行のシードの配置と食い違うため使わない。
+        /// 位置は移行する側がシードと合わせて付け直す。
         /// </summary>
-        internal static List<SavedMelody> Parse(string jsonText)
+        internal static List<Melody> Parse(string jsonText)
         {
-            var entries = new List<SavedMelody>();
+            var melodies = new List<Melody>();
 
             LegacyScaleDataWrapper legacy;
             try
@@ -30,14 +32,14 @@ namespace Assets.Scripts.Infrastructure
             catch (Exception ex)
             {
                 Debug.LogError($"旧フォーマットのJSONパースエラー: {ex.Message}");
-                return entries;
+                return melodies;
             }
 
             // 旧フォーマット以外（例: 開発端末に残った新フォーマット）が置かれていた場合は ScaleName が null。
             // 自作なしとして扱い、シードのみで再構成させる。
             if (legacy == null || legacy.ScaleName == null)
             {
-                return entries;
+                return melodies;
             }
 
             var type = typeof(LegacyScaleDataWrapper);
@@ -51,17 +53,22 @@ namespace Assets.Scripts.Infrastructure
                     .Replace(" 5tone", "5tone");
                 if (string.IsNullOrEmpty(name)) continue;
 
-                int position = legacy.ScalePos[i];
-
                 var noteArr = type.GetField($"ScaleNote{i}")?.GetValue(legacy) as int[];
                 var beatArr = type.GetField($"ScaleBeat{i}")?.GetValue(legacy) as int[];
-                int len = noteArr?.Length ?? 0;
+
+                // 和音の音が揃わない曲は組み立てられない（Chord が例外を投げる）。
+                // 1曲の欠けで移行全体が止まり、一覧が空になるのを防ぐため、その曲だけ飛ばす。
+                if (noteArr == null || noteArr.Length < Chord.Length)
+                {
+                    Debug.LogError($"和音の音が足りないため移行をスキップします: {name}");
+                    continue;
+                }
 
                 var chordIntervals = new List<Interval>();
                 var notes = new List<Note>();
 
                 // 旧フォーマットは和音とメロディを1本の配列に並べて持つ。先頭 Chord.Length 音が和音。
-                for (int j = 0; j < len; j++)
+                for (int j = 0; j < noteArr.Length; j++)
                 {
                     int interval = noteArr[j];
                     int beat = (beatArr != null && j < beatArr.Length) ? beatArr[j] : 0;
@@ -80,18 +87,15 @@ namespace Assets.Scripts.Infrastructure
                 var chord = new Chord(chordIntervals, LegacyChordBeats);
                 // 旧フォーマットは種別を持たない。組み込み（Single / Major Code）は MergeLegacyWithSeed で
                 // シードと同名のため捨てられ、残るのは自作メロディだけなので、常に通常再生として移行する。
-                entries.Add(new SavedMelody(
-                    Melody.Create(name, MelodyKind.Standard, chord, notes, isProtected: false, isPremiumOnly: true),
-                    position));
+                melodies.Add(Melody.Create(name, MelodyKind.Standard, chord, notes, isProtected: false, isPremiumOnly: true));
             }
-            return entries;
+            return melodies;
         }
 
         [Serializable]
         private class LegacyScaleDataWrapper
         {
             public List<string> ScaleName;
-            public List<int> ScalePos;
             public int ScaleNum;
             public int[] ScaleBeat0; public int[] ScaleBeat1; public int[] ScaleBeat2;
             public int[] ScaleBeat3; public int[] ScaleBeat4; public int[] ScaleBeat5;

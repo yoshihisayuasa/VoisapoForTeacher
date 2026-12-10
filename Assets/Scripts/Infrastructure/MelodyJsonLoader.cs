@@ -125,7 +125,7 @@ namespace Assets.Scripts.Infrastructure
         /// 旧フォーマットを移行する。シードの組み込みメロディ（削除フラグ付き）を土台に、
         /// 旧データからは名前が重複しない自作メロディのみを追加してマージする。
         /// </summary>
-        private static List<SavedMelody> MergeLegacyWithSeed(IReadOnlyList<SavedMelody> legacy, string fileName)
+        private static List<SavedMelody> MergeLegacyWithSeed(IReadOnlyList<Melody> legacy, string fileName)
         {
             var merged = LoadSeedBuiltIns(fileName);
 
@@ -135,16 +135,17 @@ namespace Assets.Scripts.Infrastructure
                 usedNames.Add(entry.Melody.Name);
             }
 
-            foreach (var entry in legacy)
+            foreach (var melody in legacy)
             {
                 // メロディ名はアプリ全体で一意（SavePositions が名前で保存ファイルと突き合わせるため）。
                 // 旧フォーマットは一意性を保証しないので、組み込みとの重複も旧データ内の重複もここで弾く。
-                if (!usedNames.Add(entry.Melody.Name))
+                if (!usedNames.Add(melody.Name))
                 {
-                    Debug.LogError($"同名のメロディが既にあるため移行をスキップします: {entry.Melody.Name}");
+                    Debug.LogError($"同名のメロディが既にあるため移行をスキップします: {melody.Name}");
                     continue;
                 }
-                merged.Add(entry);
+                // 位置は下でまとめて付け直すので、ここでは仮の 0 を入れる。
+                merged.Add(new SavedMelody(melody, 0));
             }
 
             for (int i = 0; i < merged.Count; i++)

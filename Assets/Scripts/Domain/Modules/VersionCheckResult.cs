@@ -11,20 +11,27 @@ namespace Assets.Scripts.Domain.Modules
     /// </summary>
     public abstract class VersionCheckResult
     {
-        /// <summary>動いているバージョンが最新だった。</summary>
-        public static VersionCheckResult UpToDate { get; } = new NoUpdateResult();
-
         /// <summary>通信の失敗や JSON の不備で比較できなかった。</summary>
         public static VersionCheckResult FetchFailed { get; } = new NoUpdateResult();
+
+        /// <summary>動いているバージョンが最新だった。</summary>
+        private static VersionCheckResult UpToDate { get; } = new NoUpdateResult();
 
         private VersionCheckResult()
         {
         }
 
-        /// <summary>ストアに新しいバージョンがある。</summary>
-        public static VersionCheckResult UpdateAvailable(AppVersion latest, string downloadUrl)
+        /// <summary>
+        /// ストアのバージョンと動いているバージョンを比べる。
+        /// ストアのほうが新しければ更新あり、そうでなければ最新とする。
+        /// </summary>
+        public static VersionCheckResult Compare(AppVersion storeVersion, AppVersion currentVersion, string downloadUrl)
         {
-            return new UpdateAvailableResult(latest, downloadUrl);
+            if (storeVersion.IsNewerThan(currentVersion))
+            {
+                return new UpdateAvailableResult(storeVersion, downloadUrl);
+            }
+            return UpToDate;
         }
 
         /// <summary>新しいバージョンがあるときだけ、そのバージョンと配布 URL で onUpdateAvailable を呼ぶ。</summary>
