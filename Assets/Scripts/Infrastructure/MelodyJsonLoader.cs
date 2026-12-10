@@ -1,6 +1,7 @@
 using Assets.Scripts.Domain.Entities;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using UnityEngine;
 
 namespace Assets.Scripts.Infrastructure
@@ -23,19 +24,19 @@ namespace Assets.Scripts.Infrastructure
             Debug.Log($"Persistent Path: {path}");
 
             // 1. 新フォーマットが既にあればそのまま読む。
-            if (System.IO.File.Exists(path))
+            if (File.Exists(path))
             {
-                return MelodyJsonConverter.ToSavedMelodies(System.IO.File.ReadAllText(path), "保存データ");
+                return MelodyJsonConverter.ToSavedMelodies(File.ReadAllText(path), "保存データ");
             }
 
             // 2. 旧フォーマットが残っていれば移行して新フォーマットで書き出す。
             string legacyPath = GetPersistentPath(legacyFileName);
-            if (System.IO.File.Exists(legacyPath))
+            if (File.Exists(legacyPath))
             {
                 Debug.Log("旧フォーマットを検出。自動マイグレーションを実行します。");
-                var legacy = LegacyMelodyMigration.Parse(System.IO.File.ReadAllText(legacyPath));
+                var legacy = LegacyMelodyMigration.Parse(File.ReadAllText(legacyPath));
                 var migrated = MergeLegacyWithSeed(legacy, fileName);
-                System.IO.File.WriteAllText(path, SerializeNew(migrated));
+                File.WriteAllText(path, SerializeNew(migrated));
                 Debug.Log($"マイグレーション完了: {migrated.Count} 曲");
                 return migrated;
             }
@@ -47,57 +48,19 @@ namespace Assets.Scripts.Infrastructure
                 Debug.LogError($"シードJSONのロードに失敗: {fileName}");
                 return new List<SavedMelody>();
             }
-            System.IO.File.WriteAllText(path, seed.text);
+            File.WriteAllText(path, seed.text);
             return MelodyJsonConverter.ToSavedMelodies(seed.text, "シードJSON");
         }
 
         /// <summary>
-        /// 各メロディの Position のみを保存する。
-        /// </summary>
-        public static void SavePositions(string fileName, IReadOnlyList<SavedMelody> entries)
-        {
-            string path = GetPersistentPath(fileName);
-            if (!System.IO.File.Exists(path))
-            {
-                Debug.LogError($"保存ファイルが見つかりません: {path}");
-                return;
-            }
-            try
-            {
-                var wrapper = JsonUtility.FromJson<MelodyListWrapper>(
-                    System.IO.File.ReadAllText(path));
-
-                // 名前で突き合わせて Position を更新
-                foreach (var data in wrapper.Melodies)
-                {
-                    foreach (var entry in entries)
-                    {
-                        if (entry.Melody.Name == data.Name)
-                        {
-                            data.Position = entry.Position;
-                            break;
-                        }
-                    }
-                }
-
-                System.IO.File.WriteAllText(path, JsonUtility.ToJson(wrapper, true));
-                Debug.Log($"Position を保存しました: {path}");
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError($"JSON保存エラー: {ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// 全メロディを保存する。
+        /// 全メロディを保存する。並べ替え（位置の変更）もこれで保存する。
         /// </summary>
         public static void SaveAllMelodies(string fileName, IReadOnlyList<SavedMelody> entries)
         {
             try
             {
                 string path = GetPersistentPath(fileName);
-                System.IO.File.WriteAllText(path, SerializeNew(entries));
+                File.WriteAllText(path, SerializeNew(entries));
                 Debug.Log($"メロディを保存しました: {path}");
             }
             catch (Exception ex)
@@ -109,7 +72,7 @@ namespace Assets.Scripts.Infrastructure
         // ── プライベートヘルパー ──────────────────────────────────────
 
         private static string GetPersistentPath(string fileName)
-            => System.IO.Path.Combine(Application.persistentDataPath, fileName + ".json");
+            => Path.Combine(Application.persistentDataPath, fileName + ".json");
 
         private static string SerializeNew(IReadOnlyList<SavedMelody> entries)
         {
@@ -137,7 +100,7 @@ namespace Assets.Scripts.Infrastructure
 
             foreach (var melody in legacy)
             {
-                // メロディ名はアプリ全体で一意（SavePositions が名前で保存ファイルと突き合わせるため）。
+                // メロディ名はアプリ全体で一意とする（作成時も MelodyManager.ContainsMelodyWithName で同名を弾いている）。
                 // 旧フォーマットは一意性を保証しないので、組み込みとの重複も旧データ内の重複もここで弾く。
                 if (!usedNames.Add(melody.Name))
                 {

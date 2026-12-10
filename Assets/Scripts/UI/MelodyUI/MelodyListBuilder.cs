@@ -117,7 +117,7 @@ namespace Assets.Scripts.UI
             }
 
             item.SetSlot(_positionSlots[targetIndex], targetIndex);
-            MelodyManager.Instance.SavePositions();
+            MelodyManager.Instance.SaveAllMelodies();
         }
 
         private DraggableMelodyButton GetItemInSlot(int slotIndex)

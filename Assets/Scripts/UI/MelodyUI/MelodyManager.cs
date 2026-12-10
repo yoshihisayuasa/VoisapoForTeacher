@@ -98,11 +98,6 @@ namespace Assets.Scripts.UI.MelodyUI
             SaveAllMelodies();
         }
 
-        public void SavePositions()
-        {
-            MelodyJsonLoader.SavePositions(_jsonFileName, _melodies);
-        }
-
         public void SaveAllMelodies()
         {
             MelodyJsonLoader.SaveAllMelodies(_jsonFileName, _melodies);
