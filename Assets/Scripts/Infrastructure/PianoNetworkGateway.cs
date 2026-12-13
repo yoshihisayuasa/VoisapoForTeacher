@@ -218,8 +218,7 @@ namespace Assets.Scripts.Infrastructure
                     break;
 
                 case EventCode.MelodySelection:
-                    var melody = MelodyNetworkSerializer.Deserialize((string)photonEvent.CustomData);
-                    if (melody != null)
+                    if (MelodyNetworkSerializer.TryDeserialize((string)photonEvent.CustomData, out var melody))
                     {
                         _melodyReceived.OnNext(melody);
                     }

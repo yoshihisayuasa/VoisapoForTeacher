@@ -19,21 +19,31 @@ namespace Assets.Scripts.Infrastructure
         }
 
         /// <summary>
-        /// JSON 文字列から単一メロディを復元する（受信用）。失敗時は null。
+        /// JSON 文字列から単一メロディを復元する（受信用）。読めなければ false。
         /// </summary>
-        public static Melody Deserialize(string json)
+        public static bool TryDeserialize(string json, out Melody melody)
         {
-            if (string.IsNullOrEmpty(json)) return null;
+            melody = null;
+            if (string.IsNullOrEmpty(json))
+            {
+                return false;
+            }
+
             try
             {
                 var data = JsonUtility.FromJson<MelodyData>(json);
-                if (data == null || string.IsNullOrEmpty(data.Name)) return null;
-                return MelodyJsonConverter.ToMelody(data);
+                if (data == null || string.IsNullOrEmpty(data.Name))
+                {
+                    return false;
+                }
+
+                melody = MelodyJsonConverter.ToMelody(data);
+                return true;
             }
             catch (Exception ex)
             {
                 Debug.LogError($"メロディの復元に失敗: {ex.Message}");
-                return null;
+                return false;
             }
         }
     }
