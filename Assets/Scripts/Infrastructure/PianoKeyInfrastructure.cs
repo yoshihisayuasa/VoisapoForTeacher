@@ -11,10 +11,6 @@ namespace Assets.Scripts.Infrastructure
         private readonly AudioSource _audioSource;
         private System.Threading.CancellationTokenSource _fadeOutCts;
 
-        /// <summary>
-        /// フェードアウト中かどうかを管理するフラグ
-        /// </summary>
-
         public PianoKeyInfrastructure(AudioSource audioSource, AudioClip audioClip)
         {
             _audioSource = audioSource;
@@ -42,8 +38,15 @@ namespace Assets.Scripts.Infrastructure
 
         public void StopSound(float fadeOutDuration)
         {
-            if (_fadeOutCts!=null) return;
-            _fadeOutCts = new System.Threading.CancellationTokenSource();
+            if (_fadeOutCts != null)
+            {
+                return;
+            }
+
+            // フェードの途中で画面を離れると AudioSource が破棄される。
+            // 破棄されたらフェードも止め、破棄後の AudioSource に触らないようにする。
+            _fadeOutCts = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(
+                _audioSource.GetCancellationTokenOnDestroy());
             FadeOutAndStopAsync(_audioSource, fadeOutDuration, _fadeOutCts.Token).Forget();
         }
 
