@@ -16,7 +16,17 @@ namespace Assets.Scripts.UI
     public class ConnectionStatusObserver : MonoBehaviourPunCallbacks
     {
         private readonly Subject<Unit> _onParticipantJoined = new();
-        public Observable<Unit> OnParticipantJoined => _onParticipantJoined;
+
+        /// <summary>
+        /// 相手が入室した。購読した時点で相手がすでに居れば、すぐに1回流す。
+        /// 先生がスタート画面にいる間に生徒が入室すると、入室の通知はこの画面ができる前に届いて
+        /// 誰にも受け取られない。通知の履歴ではなく、ルームの今の事実から始めるため。
+        /// </summary>
+        public Observable<Unit> OnParticipantJoined =>
+            Observable.Defer(() => HasParticipant()
+                    ? Observable.Return(Unit.Default)
+                    : Observable.Empty<Unit>())
+                .Concat(_onParticipantJoined);
 
         private readonly Subject<Unit> _onParticipantLeft = new();
         public Observable<Unit> OnParticipantLeft => _onParticipantLeft;
@@ -35,10 +45,15 @@ namespace Assets.Scripts.UI
         {
             // 自分より先に相手が入室済みの場合、OnPlayerEnteredRoom は発火しないため、
             // ここで参加を通知する（生徒が、先に入室している先生の部屋に入るケース）。
-            if (PhotonNetwork.CurrentRoom.PlayerCount > 1)
+            if (HasParticipant())
             {
                 _onParticipantJoined.OnNext(Unit.Default);
             }
+        }
+
+        private static bool HasParticipant()
+        {
+            return PhotonNetwork.InRoom && PhotonNetwork.CurrentRoom.PlayerCount > 1;
         }
 
         public override void OnPlayerEnteredRoom(Player newPlayer)

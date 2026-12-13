@@ -3,6 +3,7 @@ using Assets.Scripts.UI.MelodyUI;
 using Assets.Scripts.UI.Piano;
 using Assets.Scripts.Infrastructure;
 using R3;
+using System.Collections;
 using UnityEngine;
 
 namespace Assets.Scripts.UI
@@ -192,6 +193,23 @@ namespace Assets.Scripts.UI
             _gateway.StudentJoined
                 .Subscribe(_ => ResendCurrentState())
                 .AddTo(this);
+
+            StartCoroutine(ResendToStudentAlreadyInRoom());
+        }
+
+        /// <summary>
+        /// 先生がスタート画面にいる間に生徒が入室していた場合、入室の通知（StudentJoined）は
+        /// この画面ができる前に届いて誰にも受け取られないため、ここで今の状態を送る。
+        /// 1フレーム待つのは、送る中身（選択中のメロディなど）が各マネージャの Start で決まるため
+        /// （Start の呼ばれる順序は決まっていない）。
+        /// </summary>
+        private IEnumerator ResendToStudentAlreadyInRoom()
+        {
+            yield return null;
+            if (_gateway.HasConnectedStudent)
+            {
+                ResendCurrentState();
+            }
         }
 
         /// <summary>
