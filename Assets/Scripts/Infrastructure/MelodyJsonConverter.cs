@@ -19,7 +19,24 @@ namespace Assets.Scripts.Infrastructure
         /// </summary>
         internal static List<SavedMelody> ToSavedMelodies(string jsonText, string source)
         {
-            var entries = new List<SavedMelody>();
+            return ReadEach(jsonText, source, data => new SavedMelody(ToMelody(data), data.Position));
+        }
+
+        /// <summary>
+        /// メロディリストのJSON文字列を、並び順を持たないメロディの一覧として復元する（テンプレート用）。
+        /// 読めない1件はスキップして残りを返す。並びは JSON に書かれた順。
+        /// </summary>
+        internal static List<Melody> ToMelodies(string jsonText, string source)
+        {
+            return ReadEach(jsonText, source, ToMelody);
+        }
+
+        /// <summary>
+        /// メロディリストのJSONを読み、1件ずつ convert で変換する。読めない1件はスキップして残りを返す。
+        /// </summary>
+        private static List<T> ReadEach<T>(string jsonText, string source, Func<MelodyData, T> convert)
+        {
+            var entries = new List<T>();
 
             MelodyListWrapper wrapper;
             try
@@ -46,7 +63,7 @@ namespace Assets.Scripts.Infrastructure
                     {
                         continue;
                     }
-                    entries.Add(new SavedMelody(ToMelody(data), data.Position));
+                    entries.Add(convert(data));
                 }
                 catch (Exception ex)
                 {

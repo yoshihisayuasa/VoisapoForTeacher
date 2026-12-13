@@ -2,7 +2,6 @@
     "Melodies": [
            {
             "Name": "3tone",
-            "Position": 2,
             "Chord": {
                 "Intervals": [
                     0,
@@ -36,7 +35,6 @@
         },
         {
             "Name": "1octave",
-            "Position": 3,
             "Chord": {
                 "Intervals": [
                     0,
@@ -78,7 +76,6 @@
         },
         {
             "Name": "1.5octave",
-            "Position": 4,
             "Chord": {
                 "Intervals": [
                     0,
@@ -144,7 +141,6 @@
         },
         {
             "Name": "Octave Repeat",
-            "Position": 5,
             "Chord": {
                 "Intervals": [
                     0,
@@ -198,7 +194,6 @@
         },
         {
             "Name": "[↓]Octave",
-            "Position": 6,
             "Chord": {
                 "Intervals": [
                     -12,
@@ -228,7 +223,6 @@
         },
         {
             "Name": "[↓]Octave Repeat",
-            "Position": 7,
             "Chord": {
                 "Intervals": [
                     -12,
@@ -270,7 +264,6 @@
         },
         {
             "Name": "[~]Octave Repeat",
-            "Position": 8,
             "Chord": {
                 "Intervals": [
                     0,
@@ -324,7 +317,6 @@
         },
         {
             "Name": "Broken Arpeggio",
-            "Position": 9,
             "Chord": {
                 "Intervals": [
                     0,
@@ -390,7 +382,6 @@
         },
         {
             "Name": "Back&Forth",
-            "Position": 10,
             "Chord": {
                 "Intervals": [
                     -12,
@@ -444,7 +435,6 @@
         },
         {
             "Name": "2octave",
-            "Position": 11,
             "Chord": {
                 "Intervals": [
                     0,
@@ -510,7 +500,6 @@
         },
         {
             "Name": "5tone",
-            "Position": 12,
             "Chord": {
                 "Intervals": [
                     0,

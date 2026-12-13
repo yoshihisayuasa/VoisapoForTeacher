@@ -4,6 +4,11 @@ using UnityEngine;
 
 namespace Assets.Scripts.Infrastructure
 {
+    /// <summary>
+    /// メロディ作成用のテンプレートを Resources の JSON から読む。
+    /// テンプレートは保存データではないので並び順（Position）は持たず、JSON に書かれた順に並ぶ。
+    /// ファイルがなければ空の一覧を返し、読めない1件はスキップする。
+    /// </summary>
     public static class MelodyTemplateLoader
     {
         private const string ResourceFileName = "MelodyCreateTemplate";
@@ -17,12 +22,7 @@ namespace Assets.Scripts.Infrastructure
                 return new List<Melody>();
             }
 
-            var templates = new List<Melody>();
-            foreach (var entry in MelodyJsonConverter.ToSavedMelodies(asset.text, "テンプレートJSON"))
-            {
-                templates.Add(entry.Melody);
-            }
-            return templates;
+            return MelodyJsonConverter.ToMelodies(asset.text, "テンプレートJSON");
         }
     }
 }
