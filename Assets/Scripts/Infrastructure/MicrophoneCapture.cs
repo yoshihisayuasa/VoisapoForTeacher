@@ -36,6 +36,12 @@ namespace Assets.Scripts.Infrastructure
             return _deviceName == deviceName;
         }
 
+        /// <summary>devices の中で、このマイクが何番目か。既定のマイク（名前なし）や、一覧にないマイクなら -1。</summary>
+        public int IndexIn(string[] devices)
+        {
+            return System.Array.IndexOf(devices, _deviceName);
+        }
+
         /// <summary>
         /// マイクを開く。開けなければ false。
         /// 開くたびに新しいバッファが作られるので、前のバッファは破棄する（AudioClip は GC で消えない）。

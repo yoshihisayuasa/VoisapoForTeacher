@@ -28,6 +28,14 @@ namespace Assets.Scripts.UI
             ModalContainer.Of(transform).Pop(true);
         }
 
+        // マイクのドロップダウンの先頭は既定のマイク。一覧のマイクはその後ろに並ぶので、番号が1つずれる。
+        private const int DefaultDeviceOption = 0;
+        private static readonly LocalizedMessage DefaultDeviceLabel = new("既定のマイク", "Default Microphone");
+
+        // ドロップダウンを作ったときのマイク一覧。選ばれた番号はこの一覧で引く
+        // （開いている間にマイクを抜き差ししても、表示とずれないように）。
+        private string[] _recordingDevices;
+
         private void InitializeRecordingDeviceDropdown()
         {
             //生徒の場合はnull
@@ -37,19 +45,18 @@ namespace Assets.Scripts.UI
             }
             _recordingDeviceDropdown.ClearOptions();
 
-            var devices = MicrophoneCapture.AvailableDevices;
-            foreach (var device in devices)
+            _recordingDevices = MicrophoneCapture.AvailableDevices;
+            _recordingDeviceDropdown.options.Add(new TMP_Dropdown.OptionData(DefaultDeviceLabel.ForCurrentLanguage()));
+            foreach (var device in _recordingDevices)
             {
                 _recordingDeviceDropdown.options.Add(new TMP_Dropdown.OptionData(device));
             }
 
+            // 開いただけでは録音のマイクを変えない（変えると録音がオフになる）。今使っているマイクを表示するだけ。
+            // 既定のマイクは -1 なので、1 を足すと先頭の「既定のマイク」になる。
+            _recordingDeviceDropdown.SetValueWithoutNotify(PhraseRecorder.Instance.IndexOfDeviceIn(_recordingDevices) + 1);
             _recordingDeviceDropdown.RefreshShownValue();
             _recordingDeviceDropdown.onValueChanged.AddListener(OnRecordingDeviceSelected);
-
-            if (devices.Length > 0)
-            {
-                PhraseRecorder.Instance.SelectDevice(devices[0]);
-            }
         }
 
         private void InitializeSoundSourceDropdown()
@@ -70,13 +77,14 @@ namespace Assets.Scripts.UI
             _soundSourceDropdown.onValueChanged.AddListener(OnSoundSourceSelected);
         }
 
-        private void OnRecordingDeviceSelected(int index)
+        private void OnRecordingDeviceSelected(int option)
         {
-            var devices = MicrophoneCapture.AvailableDevices;
-            if (index >= 0 && index < devices.Length)
+            if (option == DefaultDeviceOption)
             {
-                PhraseRecorder.Instance.SelectDevice(devices[index]);
+                PhraseRecorder.Instance.SelectDevice(null);
+                return;
             }
+            PhraseRecorder.Instance.SelectDevice(_recordingDevices[option - 1]);
         }
 
         private void OnSoundSourceSelected(int index)

@@ -58,6 +58,13 @@ namespace Assets.Scripts.UI
         /// <summary>聞き返している最中か（片付くのを待っている間も含む）。</summary>
         public Observable<bool> IsPlaybackActive => _playback.IsActive;
 
+        /// <summary>devices の中で、今使っているマイクが何番目か。既定のマイクなら -1。</summary>
+        public int IndexOfDeviceIn(string[] devices)
+        {
+            return _capture.IndexIn(devices);
+        }
+
+        /// <summary>録音に使うマイクを選ぶ。null なら既定のマイク（OS で既定にしているマイク）。</summary>
         public void SelectDevice(string deviceName)
         {
             if (_capture.IsSameDevice(deviceName))
