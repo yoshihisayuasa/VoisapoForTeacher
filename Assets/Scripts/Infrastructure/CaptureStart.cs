@@ -47,7 +47,7 @@ namespace Assets.Scripts.Infrastructure
         {
             private readonly MicrophoneCapture _capture;
 
-            // 起点を取ったときの録音バッファ。マイクを閉じた・開き直したかを見分けるために持つ。
+            // 起点を取ったときの録音バッファ。マイクを開き直した・破棄したか（もう切り出せないか）を見分けるために持つ。
             private readonly AudioClip _buffer;
             private readonly int _position;
             private readonly double _time;
