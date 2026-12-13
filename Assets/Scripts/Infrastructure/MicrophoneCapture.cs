@@ -22,9 +22,6 @@ namespace Assets.Scripts.Infrastructure
         // 開く前は起点が作られないので呼ばれない。
         private System.Func<int> _endPosition;
 
-        // 切り出しは周ごとに走る。リングバッファ全体（上限秒ぶん）の読み出し先は使い回す。
-        private float[] _whole;
-
         public MicrophoneCapture(string deviceName)
         {
             _deviceName = deviceName;
@@ -101,29 +98,16 @@ namespace Assets.Scripts.Infrastructure
             {
                 return null;
             }
-            return CreateClip(start, length, total);
+            return CreateClip(start, length);
         }
 
-        private AudioClip CreateClip(int start, int length, int total)
+        // 切り出す区間だけを読む。GetData は末尾を越えると先頭に戻って読み続けるので、
+        // リングバッファの折り返しをまたぐ区間もそのまま読める。
+        private AudioClip CreateClip(int start, int length)
         {
-            int channels = _buffer.channels;
-            if (_whole == null || _whole.Length != total * channels)
-            {
-                _whole = new float[total * channels];
-            }
-            _buffer.GetData(_whole, 0);
-
-            var samples = new float[length * channels];
-            for (int i = 0; i < length; i++)
-            {
-                int source = ((start + i) % total) * channels;
-                for (int channel = 0; channel < channels; channel++)
-                {
-                    samples[i * channels + channel] = _whole[source + channel];
-                }
-            }
-
-            return CreateClipFromOnset(samples, channels);
+            var samples = new float[length * _buffer.channels];
+            _buffer.GetData(samples, start);
+            return CreateClipFromOnset(samples, _buffer.channels);
         }
 
         // 頭の無音（スピーカーとマイクの遅れぶん）を落とし、音の出だしから始まるクリップにする。

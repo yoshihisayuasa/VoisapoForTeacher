@@ -176,9 +176,18 @@ namespace Assets.Scripts.UI
         {
             yield return new WaitForSeconds(RecordingRules.CaptureTailSec);
 
-            start.ExtractUntilNow((clip, phrase) =>
-                _recordedPhrase.Value = new RecordedPhrase(clip, phrase));
+            start.ExtractUntilNow((clip, phrase) => ReplaceRecordedPhrase(new RecordedPhrase(clip, phrase)));
             _capturingCount.Value--;
+        }
+
+        // 差し替えてから前のフレーズを破棄する（購読側が破棄済みのクリップを見ないように）。
+        // 聞き返しは録っている数が 0 になってから鳴らし、鍵盤が押されれば先に止まるため、
+        // 鳴っている最中のフレーズがここで破棄されることはない。
+        private void ReplaceRecordedPhrase(RecordedPhrase next)
+        {
+            var previous = _recordedPhrase.Value;
+            _recordedPhrase.Value = next;
+            previous?.Discard();
         }
 
         /// <summary>
@@ -192,6 +201,7 @@ namespace Assets.Scripts.UI
         private void OnDestroy()
         {
             _capture.Close();
+            _recordedPhrase.Value?.Discard();
             _recordedPhrase.Dispose();
             _state.Dispose();
             _capturingCount.Dispose();

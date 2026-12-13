@@ -53,5 +53,15 @@ namespace Assets.Scripts.UI
 
             yield return new WaitWhile(() => source.isPlaying);
         }
+
+        /// <summary>
+        /// 声のクリップを破棄する。新しいフレーズに差し替えたあと、前のフレーズに対して呼ぶ。
+        /// クリップは録音のたびに作られ、Unity のオブジェクトなので参照が切れても GC では消えない。
+        /// 破棄しないと、シーンを移るまで録ったフレーズが全部メモリに残る。
+        /// </summary>
+        public void Discard()
+        {
+            Object.Destroy(_clip);
+        }
     }
 }
