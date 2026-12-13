@@ -11,27 +11,21 @@ using UnityEngine.UI;
 namespace Assets.Scripts.UI.LessonRoom
 {
     /// <summary>
-    /// スタート画面。ルームIDは発行ボタンを押したときだけ発行する（もう一度押すと再発行）。
-    /// 対面レッスンはいつでも始められる（発行済みでも接続を手放して始める）。
+    /// スタート画面。ルームIDは画面に入った時点で発行する（失敗したら自動で再接続する）。
+    /// 対面レッスンはいつでも始められる（発行中・発行済みでも接続を手放して始める）。
     /// オンラインレッスンは ID の発行が終わってから始められる。
     /// </summary>
     public sealed class RoomIDPublisher : MonoBehaviour
     {
-        private const string _roomIdLabel = "Room ID : ";
-
-        // 未発行のとき、ID が入る場所を桁数ぶんの下線で示す。
-        private static readonly string _unissuedPlaceholder = new('_', RoomId.Digits);
-
         private static readonly LocalizedMessage ConnectingText = new(
             japanese: "接続中...",
             english: "Connecting...");
 
         private static readonly LocalizedMessage ConnectionFailedText = new(
-            japanese: "接続できませんでした。インターネット接続を確認してください。",
-            english: "Connection failed. Please check your internet connection.");
+            japanese: "インターネット接続を確認してください。再接続しています...",
+            english: "Please check your internet connection. Reconnecting...");
 
         [SerializeField] private TMP_Text _roomIdText;
-        [SerializeField] private Button _issueButton;
         [FormerlySerializedAs("_startButton")]
         [SerializeField] private Button _inPersonStartButton;
         [SerializeField] private Button _onlineStartButton;
@@ -44,10 +38,10 @@ namespace Assets.Scripts.UI.LessonRoom
 
         private void Start()
         {
-            _roomIdText.text = _roomIdLabel + _unissuedPlaceholder;
+            // 発行は PhotonRoomCreator が画面に入った時点で始める。
+            _roomIdText.text = ConnectingText.ForCurrentLanguage();
             _onlineStartButton.interactable = false;
 
-            _issueButton.onClick.AddListener(OnIssueClicked);
             _inPersonStartButton.onClick.AddListener(() => StartInPersonAsync().Forget());
             _onlineStartButton.onClick.AddListener(OnOnlineStartClicked);
 
@@ -60,16 +54,6 @@ namespace Assets.Scripts.UI.LessonRoom
                 .AddTo(this);
         }
 
-        private void OnIssueClicked()
-        {
-            _roomIdText.text = ConnectingText.ForCurrentLanguage();
-
-            // 再発行のときは、ここで前のIDが無効になる。
-            _onlineStartButton.interactable = false;
-
-            _photonRoomCreator.Issue();
-        }
-
         private void OnRoomCreated(RoomId roomId)
         {
             _onlineLesson = new OnlineLesson(roomId);
@@ -79,14 +63,15 @@ namespace Assets.Scripts.UI.LessonRoom
 
         private void OnConnectionError()
         {
-            _roomIdText.text = ConnectionFailedText.ForCurrentLanguage();
+            // ID が出たあとに切れた場合も、その ID はもう使えない。再接続で新しい ID が出るまで開始させない。
+            // ID 用の大きな文字のままだと長い文が収まらないので、この表示だけ小さくする。
+            _roomIdText.text = $"<size=60%>{ConnectionFailedText.ForCurrentLanguage()}</size>";
             _onlineStartButton.interactable = false;
         }
 
         private async UniTaskVoid StartInPersonAsync()
         {
-            // 切断を待つ間に発行や開始を重ねて押されないようにする。
-            _issueButton.interactable = false;
+            // 切断を待つ間に開始を重ねて押されないようにする。
             _inPersonStartButton.interactable = false;
             _onlineStartButton.interactable = false;
 

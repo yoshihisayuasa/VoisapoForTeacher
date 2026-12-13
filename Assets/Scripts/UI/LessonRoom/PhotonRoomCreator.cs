@@ -7,22 +7,31 @@ using ExitGames.Client.Photon;
 using Photon.Pun;
 using Photon.Realtime;
 using R3;
+using System;
+using System.Threading;
 using UnityEngine;
 
 namespace Assets.Scripts.UI.LessonRoom
 {
     /// <summary>
-    /// 先生が発行を求めたときだけ Photon に接続してルームを作る。
+    /// スタート画面に入った時点で Photon に接続してルームを作る（ID を発行する）。
     /// Photon の同時接続数（CCU）はルーム数ではなく接続数で数えられるため、
-    /// 対面レッスン（ID を発行しない）ではそもそも接続しない。
+    /// 対面レッスンが選ばれたらルームごと接続を手放す。
+    /// 接続に失敗したり途中で切れたりしたときは、間を置いて自動で接続し直し、新しい ID を発行する。
     /// </summary>
     public sealed class PhotonRoomCreator : MonoBehaviourPunCallbacks
     {
         private const string _gameVersion = "0.1";
 
+        // つながらない間は接続枠を使わないので、回数の上限は設けずにこの間隔で試し続ける。
+        private static readonly TimeSpan _retryInterval = TimeSpan.FromSeconds(3);
+
         private RoomId _pendingRoomId;
 
         private UniTaskCompletionSource _abandonment;
+
+        // 画面に入ったときの発行と再接続の待ちを、対面レッスンが選ばれたときや画面を離れたときに取りやめる。
+        private readonly CancellationTokenSource _issuing = new();
 
         private readonly Subject<RoomId> _onRoomCreated = new();
         public Observable<RoomId> OnRoomCreated => _onRoomCreated;
@@ -40,15 +49,46 @@ namespace Assets.Scripts.UI.LessonRoom
                 { VersionObserver.VersionKey, CurrentAppVersion.Value.ToString() }
             });
 
-            // レッスンから戻ってきたときは前回の接続を手放し、同時接続数の枠を空ける。
-            if (PhotonNetwork.IsConnected)
+            IssueOnArrivalAsync().Forget();
+        }
+
+        /// <summary>
+        /// 画面に入ったら ID を発行する。レッスンから戻ってきたときは前回の接続を手放し、
+        /// 切断が終わってから発行する（切断中は ConnectUsingSettings が Photon に断られるため）。
+        /// </summary>
+        private async UniTaskVoid IssueOnArrivalAsync()
+        {
+            var canceled = await DisconnectAsync()
+                .AttachExternalCancellation(_issuing.Token)
+                .SuppressCancellationThrow();
+            if (canceled)
             {
-                PhotonNetwork.Disconnect();
+                return;
             }
+
+            Issue();
+        }
+
+        /// <summary>
+        /// 接続に失敗したり切れたりしたあと、間を置いて接続し直す。
+        /// </summary>
+        private async UniTaskVoid RetryAsync()
+        {
+            var canceled = await UniTask.Delay(_retryInterval, cancellationToken: _issuing.Token)
+                .SuppressCancellationThrow();
+            if (canceled)
+            {
+                return;
+            }
+
+            Issue();
         }
 
         private void OnDestroy()
         {
+            _issuing.Cancel();
+            _issuing.Dispose();
+
             // 発行が終わる前に画面を離れた場合、接続だけが残って同時接続数の枠を使い続けてしまう。
             // ルームに入れていない接続はここで手放す。
             if (!PhotonNetwork.InRoom)
@@ -61,32 +101,28 @@ namespace Assets.Scripts.UI.LessonRoom
         }
 
         /// <summary>
-        /// ルームIDの発行を求める。結果は OnRoomCreated か OnConnectionError で通知する。
-        /// 発行済みのときは今のルームを捨てて新しいIDで作り直す（再発行）。
-        /// 失敗時の再試行は自動では行わず、もう一度これを呼んでもらう
-        /// （勝手に再接続すると、対面で始めた先生が接続枠を使い続けてしまうため）。
+        /// 接続してルームIDを発行する。結果は OnRoomCreated か OnConnectionError で通知する。
+        /// 呼ぶのは切断が終わったあとだけ（画面に入ったときと再接続）なので、接続は Photon に断られない。
         /// </summary>
-        public void Issue()
+        private void Issue()
         {
-            // 再発行。ルームを出るとマスターサーバーへ戻り、OnConnectedToMaster で新しいルームを作る。
-            if (PhotonNetwork.InRoom)
-            {
-                PhotonNetwork.LeaveRoom();
-                return;
-            }
-
-            // 接続中・切断中に呼ばれた場合、Photon はこの要求を断るだけで何も起きない。
-            // 接続中なら進行中の発行がそのまま続き、切断中ならもう一度押してもらう。
             PhotonNetwork.ConnectUsingSettings();
         }
 
         /// <summary>
-        /// 発行済みのルームごと接続を手放し、切断が終わるまで待つ。ID を発行したあとで対面レッスンを選んだとき、
+        /// 発行済みのルームごと接続を手放し、切断が終わるまで待つ。対面レッスンを選んだとき、
         /// ルームに入ったまま同時接続数の枠を使い続けないようにするため。
+        /// 発行や再接続の待ちが残っていれば、それも取りやめる（対面で始めた先生が接続枠を使い続けないように）。
         /// 切断は非同期で、待たずにシーンを移ると切断の通知がレッスン画面に届き
         /// 「接続が切れました」と出てしまうので、終わってから移ってもらう。
         /// </summary>
         public UniTask AbandonAsync()
+        {
+            _issuing.Cancel();
+            return DisconnectAsync();
+        }
+
+        private UniTask DisconnectAsync()
         {
             var state = PhotonNetwork.NetworkClientState;
             if (state == ClientState.PeerCreated || state == ClientState.Disconnected)
@@ -106,13 +142,14 @@ namespace Assets.Scripts.UI.LessonRoom
         {
             _abandonment?.TrySetResult();
 
-            // Start や AbandonAsync で接続を手放した結果。エラーではない。
+            // 画面に入ったとき（前回のレッスンの接続）や AbandonAsync で接続を手放した結果。エラーではない。
             if (cause == DisconnectCause.DisconnectByClientLogic)
             {
                 return;
             }
 
             _onConnectionError.OnNext(cause.ToString());
+            RetryAsync().Forget();
         }
 
         public override void OnConnectedToMaster()
