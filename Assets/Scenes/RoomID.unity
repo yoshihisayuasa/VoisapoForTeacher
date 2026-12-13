@@ -154,7 +154,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -0.00002861, y: -32.1052}
+  m_AnchoredPosition: {x: 0, y: -20}
   m_SizeDelta: {x: 710.6942, y: 516.9635}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &114644004
@@ -292,43 +292,14 @@ MonoBehaviour:
     3. \u30EB\u30FC\u30E0ID\u3092\u5165\u529B\u3057\u3066\u300C\u30ED\u30B0\u30A4\u30F3\u300D\u3092\u30BF\u30C3\u30D7\n 
     4. Voisapo\u3068\u901A\u8A71\u30A2\u30D7\u30EA\u3092\u540C\u3058\u30C7\u30D0\u30A4\u30B9\u3067\u4F7F\u3046\u5834\u5408\u306F\u30A4\u30E4\u30DB\u30F3\u5FC5\u9808\n 
     5. iPhone\u306E\u5834\u5408\u3001\u6D88\u97F3\u30E2\u30FC\u30C9\u3092\u89E3\u9664\u3059\u308B"
-  _english: '[Important Notes] Please use Google Meet or Zoom as your calling app.
-
-
-
-    [For
-    Teachers]
-
-
-
-    Turn off noise cancellation in your calling app (See Help for
-    details)
-
-    If the student is using earphones, turn on "Listen Key" on the
-    next screen.(The teacher should also wear earphones)
-
-    Share the Room ID with
-    your student
-
-    [Please inform your students]
-
-
-
-    Turn off noise cancellation
-    in your calling app
-
-    Launch Voisapo (for student) on your smartphone
-
-    Enter
-    the Room ID and tap "Login"
-
-    Earphones are required if using Voisapo and
-    the calling app on the same device
-
-    If using an iPhone, make sure Silent
-    Mode is turned off
-
-'
+  _english: "[Important Notes]\n  Please use Google Meet or Zoom as your calling
+    app.\n\n[For Teachers]\n 1. Turn off noise cancellation in your calling app (See
+    Help for details)\n 2. If your student uses earphones, turn on \"Listen Key\"
+    on the next screen (The teacher should also wear earphones)\n 3. Share the Room
+    ID with your student\n\n[Please Tell Your Student]\n 1. Turn off noise cancellation
+    in your calling app\n 2. Launch Voisapo (for student) on a smartphone\n 3. Enter
+    the Room ID and tap \"Login\"\n 4. Earphones are required when using Voisapo
+    and the calling app on the same device\n 5. On iPhone, turn off Silent Mode"
 --- !u!1 &250824125
 GameObject:
   m_ObjectHideFlags: 0
@@ -340,6 +311,7 @@ GameObject:
   - component: {fileID: 250824126}
   - component: {fileID: 250824128}
   - component: {fileID: 250824127}
+  - component: {fileID: 250824129}
   m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -466,6 +438,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 250824125}
   m_CullTransparentMesh: 1
+--- !u!114 &250824129
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 250824125}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d4bd71246d35d4784f52b0f9959852, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.LessonRoom.LocalizedText
+  _japanese: "\u30AA\u30F3\u30E9\u30A4\u30F3\u30EC\u30C3\u30B9\u30F3\u958B\u59CB"
+  _english: Start Online Lesson
 --- !u!1 &502467305
 GameObject:
   m_ObjectHideFlags: 0
@@ -502,7 +488,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 230, y: -370}
+  m_AnchoredPosition: {x: 230, y: -380}
   m_SizeDelta: {x: 440, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &502467307
@@ -625,8 +611,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 50}
-  m_SizeDelta: {x: 900, y: 650}
+  m_AnchoredPosition: {x: 0, y: 60}
+  m_SizeDelta: {x: 900, y: 670}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &579824536
 MonoBehaviour:
@@ -921,7 +907,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: -230, y: -370}
+  m_AnchoredPosition: {x: -230, y: -380}
   m_SizeDelta: {x: 440, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1091076014
@@ -935,6 +921,7 @@ GameObject:
   - component: {fileID: 1091076015}
   - component: {fileID: 1091076017}
   - component: {fileID: 1091076016}
+  - component: {fileID: 1091076018}
   m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -1061,6 +1048,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1091076014}
   m_CullTransparentMesh: 1
+--- !u!114 &1091076018
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1091076014}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19d4bd71246d35d4784f52b0f9959852, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.LessonRoom.LocalizedText
+  _japanese: "\u5BFE\u9762\u30EC\u30C3\u30B9\u30F3\u958B\u59CB"
+  _english: Start In-Person Lesson
 --- !u!1 &1111180439
 GameObject:
   m_ObjectHideFlags: 0

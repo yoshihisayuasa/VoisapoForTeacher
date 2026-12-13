@@ -17,10 +17,14 @@ namespace Assets.Scripts.UI
             _english = english;
         }
 
-        /// <summary>端末の言語設定に合う文言。日本語以外の言語はすべて英語で表示する。</summary>
+        /// <summary>
+        /// 端末の言語設定に合う文言。日本語以外の言語はすべて英語で表示する。
+        /// UnityEngine.Device.Application はビルドでは UnityEngine.Application と同じ値を返し、
+        /// エディタの Device Simulator では Simulator の System Language 設定を返す（英語表示の確認用）。
+        /// </summary>
         public string ForCurrentLanguage()
         {
-            return Application.systemLanguage == SystemLanguage.Japanese
+            return UnityEngine.Device.Application.systemLanguage == SystemLanguage.Japanese
                 ? _japanese
                 : _english;
         }
