@@ -36,9 +36,14 @@ namespace Assets.Scripts.Infrastructure
             return _deviceName == deviceName;
         }
 
-        /// <summary>マイクを開く。開けなければ false。</summary>
+        /// <summary>
+        /// マイクを開く。開けなければ false。
+        /// 開くたびに新しいバッファが作られるので、前のバッファは破棄する（AudioClip は GC で消えない）。
+        /// 前のバッファで取った起点は、開き直したあとは切り出せない（null になる）ので、破棄しても問題ない。
+        /// </summary>
         public bool Open()
         {
+            Object.Destroy(_buffer);
             try
             {
                 _buffer = Microphone.Start(_deviceName, true, RecordingRules.MaxPhraseSec, RecordingRules.SampleRate);
@@ -60,6 +65,17 @@ namespace Assets.Scripts.Infrastructure
             int closedAt = Microphone.GetPosition(_deviceName);
             _endPosition = () => closedAt;
             Microphone.End(_deviceName);
+        }
+
+        /// <summary>
+        /// マイクを閉じてバッファを破棄する。このマイクをもう使わないときに呼ぶ。
+        /// 破棄したあとは、取ってあった起点からも切り出せない（null になる）。
+        /// </summary>
+        public void Release()
+        {
+            Close();
+            Object.Destroy(_buffer);
+            _buffer = null;
         }
 
         /// <summary>これ以降を、弾き始めた phrase の1フレーズとして切り出す起点を返す。</summary>

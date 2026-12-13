@@ -64,8 +64,11 @@ namespace Assets.Scripts.UI
             {
                 return;
             }
-            // 開きっぱなしのマイクは切り替え前のデバイスを掴んでいるため、閉じて録音から降ろす
-            CloseMic();
+            // 開きっぱなしのマイクは切り替え前のデバイスを掴んでいるため、閉じて録音から降ろす。
+            // 前のマイクのバッファはもう使わないので破棄する。歌い終わりを待っているフレーズは切り出せずに捨てられるが、
+            // マイクの切り替えは弾いている最中には行わないので問題ない。
+            EndPhrase();
+            _capture.Release();
             _capture = new MicrophoneCapture(deviceName);
             _state.Value = RecordingState.Disabled;
         }
@@ -200,7 +203,7 @@ namespace Assets.Scripts.UI
 
         private void OnDestroy()
         {
-            _capture.Close();
+            _capture.Release();
             _recordedPhrase.Value?.Discard();
             _recordedPhrase.Dispose();
             _state.Dispose();
