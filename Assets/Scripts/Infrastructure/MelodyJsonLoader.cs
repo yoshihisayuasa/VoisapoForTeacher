@@ -17,6 +17,7 @@ namespace Assets.Scripts.Infrastructure
         /// メロディエントリリストを読み込む。フォーマットの新旧はファイル名で判別する。
         /// 新フォーマットは fileName、旧フォーマットは legacyFileName に保存されている前提。
         /// 旧フォーマットしか無ければ新フォーマットへ移行して書き出す。
+        /// 新フォーマットが壊れていて1件も読めなければ、無かったものとして作り直す。
         /// </summary>
         public static List<SavedMelody> LoadFromJsonResource(string fileName, string legacyFileName)
         {
@@ -26,7 +27,15 @@ namespace Assets.Scripts.Infrastructure
             // 1. 新フォーマットが既にあればそのまま読む。
             if (File.Exists(path))
             {
-                return MelodyJsonConverter.ToSavedMelodies(File.ReadAllText(path), "保存データ");
+                var saved = MelodyJsonConverter.ToSavedMelodies(File.ReadAllText(path), "保存データ");
+                if (saved.Count > 0)
+                {
+                    return saved;
+                }
+
+                // 削除できない組み込みメロディがあるため、正常な保存データが空になることはない。
+                // 壊れているので脇へよけ、下の手順で作り直す。
+                SetAsideBrokenFile(path);
             }
 
             // 2. 旧フォーマットが残っていれば移行して新フォーマットで書き出す。
@@ -36,7 +45,7 @@ namespace Assets.Scripts.Infrastructure
                 Debug.Log("旧フォーマットを検出。自動マイグレーションを実行します。");
                 var legacy = LegacyMelodyMigration.Parse(File.ReadAllText(legacyPath));
                 var migrated = MergeLegacyWithSeed(legacy, fileName);
-                File.WriteAllText(path, SerializeNew(migrated));
+                WriteSafely(path, SerializeNew(migrated));
                 Debug.Log($"マイグレーション完了: {migrated.Count} 曲");
                 return migrated;
             }
@@ -48,7 +57,7 @@ namespace Assets.Scripts.Infrastructure
                 Debug.LogError($"シードJSONのロードに失敗: {fileName}");
                 return new List<SavedMelody>();
             }
-            File.WriteAllText(path, seed.text);
+            WriteSafely(path, seed.text);
             return MelodyJsonConverter.ToSavedMelodies(seed.text, "シードJSON");
         }
 
@@ -60,7 +69,7 @@ namespace Assets.Scripts.Infrastructure
             try
             {
                 string path = GetPersistentPath(fileName);
-                File.WriteAllText(path, SerializeNew(entries));
+                WriteSafely(path, SerializeNew(entries));
                 Debug.Log($"メロディを保存しました: {path}");
             }
             catch (Exception ex)
@@ -70,6 +79,40 @@ namespace Assets.Scripts.Infrastructure
         }
 
         // ── プライベートヘルパー ──────────────────────────────────────
+
+        /// <summary>
+        /// 壊れた保存データを別名で残す。作り直したデータで上書きすると、自作メロディを救い出せなくなるため。
+        /// </summary>
+        private static void SetAsideBrokenFile(string path)
+        {
+            string brokenPath = $"{path}.broken-{DateTime.Now:yyyyMMddHHmmss}";
+            File.Move(path, brokenPath);
+            Debug.LogError($"保存データを読めないため作り直します。元のファイル: {brokenPath}");
+        }
+
+        /// <summary>
+        /// 一時ファイルに書き終えてから本体と入れ替える。
+        /// 本体へ直接書くと、書き込み中にアプリが止まったとき、前回保存した内容まで失われるため。
+        /// </summary>
+        private static void WriteSafely(string path, string text)
+        {
+            string tempPath = path + ".tmp";
+            using (var stream = new FileStream(tempPath, FileMode.Create))
+            using (var writer = new StreamWriter(stream))
+            {
+                writer.Write(text);
+                writer.Flush();
+                // 入れ替えたあとの電源断で中身が欠けないよう、ディスクまで書き切る。
+                stream.Flush(flushToDisk: true);
+            }
+
+            if (File.Exists(path))
+            {
+                File.Replace(tempPath, path, null);
+                return;
+            }
+            File.Move(tempPath, path);
+        }
 
         private static string GetPersistentPath(string fileName)
             => Path.Combine(Application.persistentDataPath, fileName + ".json");
