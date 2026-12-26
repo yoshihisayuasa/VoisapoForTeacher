@@ -15,15 +15,16 @@ namespace Assets.Scripts.UI
             japanese: "相手がログアウトしました。",
             english: "The other participant has logged out");
 
+        // 演奏画面ではつなぎ直せない。退室すると、スタート画面で新しいルームIDが発行される。
         private static readonly LocalizedMessage TeacherDisconnectedBody = new(
-            japanese: "接続が切れました。インターネット接続を確認してください。",
-            english: "Connection lost. Please check your internet connection.");
+            japanese: "サーバーとの接続が切れました。退室して、レッスンを始め直してください。",
+            english: "Disconnected from the server. Please exit and start the lesson again.");
 
         // 生徒アプリはバックグラウンドに回ると自分から切断する（PhotonRoomJoiner）。
         // 回線の確認を促すと、アプリを切り替えて戻っただけの生徒に回線を疑わせてしまう。
         private static readonly LocalizedMessage StudentDisconnectedBody = new(
-            japanese: "接続が切れました。もう一度ログインしてください。",
-            english: "Connection lost. Please log in again.");
+            japanese: "サーバーとの接続が切れました。もう一度ログインしてください。",
+            english: "Disconnected from the server. Please log in again.");
 
         private static LocalizedMessage DisconnectedBody =>
             AppMode.IsTeacher ? TeacherDisconnectedBody : StudentDisconnectedBody;
