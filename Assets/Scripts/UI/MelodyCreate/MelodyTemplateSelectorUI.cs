@@ -29,20 +29,24 @@ namespace Assets.Scripts.UI.MelodyCreate
 
             _dropdown.ClearOptions();
             _dropdown.AddOptions(options);
-            _dropdown.value = 0;
-            _dropdown.RefreshShownValue();
-            _dropdown.captionText.text = CaptionLabel.ForCurrentLanguage();
+            ResetSelection();
         }
 
         private void OnValueChanged(int index)
         {
             if (index == 0) return;
             MelodyCreateManager.Instance.LoadTemplate(MelodyTemplateLibrary.All[index - 1]);
+            ResetSelection();
         }
 
-        public void ResetSelection()
+        /// <summary>
+        /// 未選択の表示（「テンプレート」）に戻す。ドロップダウンは選択中の項目を選び直しても通知しないため、
+        /// 読み込むたびに戻し、編集したあとや消したあとに同じテンプレートを読み込み直せるようにする。
+        /// </summary>
+        private void ResetSelection()
         {
-            _dropdown.value = 0; _dropdown.RefreshShownValue();
+            _dropdown.value = 0;
+            _dropdown.RefreshShownValue();
             _dropdown.captionText.text = CaptionLabel.ForCurrentLanguage();
         }
     }

@@ -23,7 +23,6 @@ namespace Assets.Scripts.UI.MelodyCreate
         [SerializeField] private Button _extendButton;
         [SerializeField] private Button _deleteButton;
         [SerializeField] private Button _clearButton;
-        [SerializeField] private MelodyTemplateSelectorUI _templateSelector;
 
         private static int MelodyBoxCount => MelodyDraft.MaxMelodySteps;
 
@@ -40,7 +39,7 @@ namespace Assets.Scripts.UI.MelodyCreate
 
             _extendButton.onClick.AddListener(() => MelodyCreateManager.Instance.Extend());
             _deleteButton.onClick.AddListener(() => MelodyCreateManager.Instance.DeleteLast());
-            _clearButton.onClick.AddListener(OnClearClicked);
+            _clearButton.onClick.AddListener(() => MelodyCreateManager.Instance.ClearAll());
 
             PianoController.Instance.OnRootKeyPressedAsObservable
                 .Subscribe(OnPianoKeyClicked)
@@ -87,12 +86,6 @@ namespace Assets.Scripts.UI.MelodyCreate
         {
             MelodyCreateManager.Instance.AddNote(key);
             _previewPlayer.Play(key);
-        }
-
-        private void OnClearClicked()
-        {
-            MelodyCreateManager.Instance.ClearAll();
-            _templateSelector?.ResetSelection();
         }
 
         // ── 描画 ─────────────────────────────────────────────────────────
