@@ -18,6 +18,9 @@ namespace Assets.Scripts.UI.Modal
         private const string ResourcePath =
             "Prefab/UnityScreenNavigator/Modal/pfb_ui_modal_premium_purchase";
 
+        // 開いているかを見分けるため、開くたびに同じ ID を付ける。
+        private const string ModalId = "PremiumPurchase";
+
         [SerializeField] private TMP_Text _monthlyPriceText;
         [SerializeField] private TMP_Text _yearlyPriceText;
         [SerializeField] private Button _monthlyPurchaseButton;
@@ -25,9 +28,18 @@ namespace Assets.Scripts.UI.Modal
         [SerializeField] private Button _restoreButton;
         [SerializeField] private Button _closeButton;
 
+        /// <summary>
+        /// 購入案内を開く。すでに開いているときや、モーダルの開閉の途中では何もしない。
+        /// ショートカットキーはモーダルの表示中も効くため、ここで防がないと押した回数だけ重なる。
+        /// </summary>
         public static void Show()
         {
-            ModalContainer.Find("ModalContainer").Push(ResourcePath, true);
+            var container = ModalContainer.Find("ModalContainer");
+            if (container.IsInTransition || container.Modals.ContainsKey(ModalId))
+            {
+                return;
+            }
+            container.Push(ResourcePath, true, ModalId);
         }
 
         private void Start()
