@@ -22,9 +22,12 @@ namespace Assets.Scripts.UI
 
         // 生徒アプリはバックグラウンドに回ると自分から切断する（PhotonRoomJoiner）。
         // 回線の確認を促すと、アプリを切り替えて戻っただけの生徒に回線を疑わせてしまう。
+        // この案内は、ログインしていないとき（圏外でログインを押した、ログアウトしたあとにアプリを
+        // 切り替えて戻ったなど）にも出る。場面を見分けずに済むよう、どの場面でも正しい文にしてある。
+        // 「切れました」と書くと、一度もつながっていない生徒には間違いになる。
         private static readonly LocalizedMessage StudentDisconnectedBody = new(
-            japanese: "サーバーとの接続が切れました。もう一度ログインしてください。",
-            english: "Disconnected from the server. Please log in again.");
+            japanese: "サーバーに接続していません。レッスンを受けるには、ログインしてください。",
+            english: "You are not connected to the server. Please log in to join the lesson.");
 
         private static LocalizedMessage DisconnectedBody =>
             AppMode.IsTeacher ? TeacherDisconnectedBody : StudentDisconnectedBody;
