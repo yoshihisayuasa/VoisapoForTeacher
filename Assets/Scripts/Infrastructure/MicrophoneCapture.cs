@@ -1,5 +1,6 @@
 using Assets.Scripts.Domain.StaticValues;
 using Assets.Scripts.Domain.ValueObjects;
+using System.Linq;
 using UnityEngine;
 
 namespace Assets.Scripts.Infrastructure
@@ -16,6 +17,9 @@ namespace Assets.Scripts.Infrastructure
         private readonly string _deviceName;
 
         private AudioClip _buffer;
+
+        // 開いたときにつながっていたマイクの一覧。抜き差しがあったかを見分けるために持つ。
+        private string[] _devicesAtOpen = System.Array.Empty<string>();
 
         // 切り出しの終わりの位置。開いている間は今の書き込み位置、閉じたあとは閉じた時点の位置。
         // 開く前は起点が作られないので呼ばれない。
@@ -42,6 +46,16 @@ namespace Assets.Scripts.Infrastructure
         }
 
         /// <summary>
+        /// 開いたマイクで録り続けられるか。開いたあとにマイクの抜き差しがあれば false（開き直すこと）。
+        /// マイクが抜かれても Microphone.IsRecording は true のままのことがあるため、一覧の変化でも見分ける。
+        /// 既定のマイクは名前を持たず、一覧に残っているかを調べられないので、一覧全体を比べる。
+        /// </summary>
+        public bool CanKeepRecording()
+        {
+            return Microphone.IsRecording(_deviceName) && _devicesAtOpen.SequenceEqual(AvailableDevices);
+        }
+
+        /// <summary>
         /// マイクを開く。開けなければ false。
         /// 開くたびに新しいバッファが作られるので、前のバッファは破棄する（AudioClip は GC で消えない）。
         /// 前のバッファで取った起点は、開き直したあとは切り出せない（null になる）ので、破棄しても問題ない。
@@ -49,6 +63,7 @@ namespace Assets.Scripts.Infrastructure
         public bool Open()
         {
             Object.Destroy(_buffer);
+            _devicesAtOpen = AvailableDevices;
             try
             {
                 _buffer = Microphone.Start(_deviceName, true, RecordingRules.MaxPhraseSec, RecordingRules.SampleRate);

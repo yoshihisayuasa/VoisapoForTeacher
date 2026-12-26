@@ -12,6 +12,7 @@ namespace Assets.Scripts.Domain.ValueObjects
     /// ・Enabled --クリック--> Disabled
     /// ・Enabled --マイクの選び直し--> 新しいマイクを開けたら Enabled のまま、開けなければ Disabled
     /// ・Disabled --マイクの選び直し--> Disabled のまま（マイクは開かない）
+    /// ・Enabled --メロディの始まり--> マイクを使えれば Enabled のまま、使えなければ Disabled
     ///
     /// フレーズを録っている途中か（歌い終わりを待っている間も含む）は状態では持たない。
     /// PhraseRecorder が、弾き途中のフレーズの起点（CaptureStart）と、録っている数で表す。
@@ -46,9 +47,10 @@ namespace Assets.Scripts.Domain.ValueObjects
         public abstract RecordingState ChangeMic(Func<bool> openMic);
 
         /// <summary>
-        /// メロディが始まった。録音するなら onBegin を呼ぶ（起点を取る）。
+        /// メロディが始まった。録音するなら ensureMic でマイクを使えるか確かめ（使えれば true を返す）、
+        /// 使えれば onBegin を呼ぶ（起点を取る）。次の状態を返す。
         /// </summary>
-        public abstract void BeginPhrase(Action onBegin);
+        public abstract RecordingState BeginPhrase(Func<bool> ensureMic, Action onBegin);
 
         /// <summary>状態を伝える。表示の切り替えに使う。</summary>
         public abstract void Describe(Action onDisabled, Action onEnabled);
@@ -65,8 +67,9 @@ namespace Assets.Scripts.Domain.ValueObjects
                 return this;
             }
 
-            public override void BeginPhrase(Action onBegin)
+            public override RecordingState BeginPhrase(Func<bool> ensureMic, Action onBegin)
             {
+                return this;
             }
 
             public override void Describe(Action onDisabled, Action onEnabled)
@@ -88,9 +91,14 @@ namespace Assets.Scripts.Domain.ValueObjects
                 return openMic() ? this : Disabled;
             }
 
-            public override void BeginPhrase(Action onBegin)
+            public override RecordingState BeginPhrase(Func<bool> ensureMic, Action onBegin)
             {
+                if (!ensureMic())
+                {
+                    return Disabled;
+                }
                 onBegin();
+                return this;
             }
 
             public override void Describe(Action onDisabled, Action onEnabled)

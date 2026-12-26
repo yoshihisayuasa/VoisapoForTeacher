@@ -24,8 +24,8 @@ namespace Assets.Scripts.UI
         private const float BlinkIntervalSec = 0.5f;
 
         private static readonly LocalizedMessage MicAccessFailedBody = new(
-            japanese: "マイクへのアクセスが許可されていません。OSのプライバシー設定を確認してください。",
-            english: "Microphone access is not allowed. Please check your OS privacy settings.");
+            japanese: "マイクを使えません。マイクの接続と、OSのプライバシー設定を確認してください。",
+            english: "The microphone is unavailable. Please check its connection and your OS privacy settings.");
 
         [SerializeField] private Button _playButton;
 

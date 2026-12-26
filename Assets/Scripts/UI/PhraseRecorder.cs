@@ -163,12 +163,21 @@ namespace Assets.Scripts.UI
         /// </summary>
         private void StartPhrase(PlayedPhrase phrase)
         {
-            _state.Value.BeginPhrase(onBegin: () =>
-            {
-                // 前の起点は、弾き終わりか再生終了で必ず取り出し済み。
-                _phraseStart = _capture.MarkStart(phrase);
-                _capturingCount.Value++;
-            });
+            _state.Value = _state.Value.BeginPhrase(
+                ensureMic: EnsureMic,
+                onBegin: () =>
+                {
+                    // 前の起点は、弾き終わりか再生終了で必ず取り出し済み。
+                    _phraseStart = _capture.MarkStart(phrase);
+                    _capturingCount.Value++;
+                });
+        }
+
+        // 録音を有効にしたままマイクが抜かれると、録れていないのに録っている表示になる。
+        // 抜き差しがあれば開き直し、選んだマイクが抜かれたままなら既定のマイクで続ける。
+        private bool EnsureMic()
+        {
+            return _capture.CanKeepRecording() || OpenMic();
         }
 
         // 弾き途中の起点を、切り出さずに捨てる。中断で弾き終わりが来なかったフレーズのため。
