@@ -14,7 +14,7 @@ namespace Assets.Scripts.UI
 
         [SerializeField] private AudioSource _playbackSource;
 
-        private MicrophoneCapture _capture = new(null);
+        private MicrophoneCapture _capture;
 
         // 弾き途中のフレーズの起点（そのとき弾いているフレーズとテンポも一緒に持つ）。
         // 弾き終わり（途中で止めたときも含む）か録音の停止で取り出し、再生終了で捨てる。
@@ -64,9 +64,13 @@ namespace Assets.Scripts.UI
             return _capture.IndexIn(devices);
         }
 
-        /// <summary>録音に使うマイクを選ぶ。null なら既定のマイク（OS で既定にしているマイク）。</summary>
+        /// <summary>
+        /// 録音に使うマイクを選ぶ。null なら既定のマイク（OS で既定にしているマイク）。
+        /// このコンポーネントは画面を移るたびに作り直されるため、選んだマイクは端末に覚えさせる。
+        /// </summary>
         public void SelectDevice(string deviceName)
         {
+            RecordingDevicePreference.Remember(deviceName);
             if (_capture.IsSameDevice(deviceName))
             {
                 return;
@@ -105,8 +109,9 @@ namespace Assets.Scripts.UI
 
         private void Awake()
         {
-            // 重複で破棄されるときも OnDestroy で Dispose するため、判定より先に作る
+            // 重複で破棄されるときも OnDestroy で片付けるため、判定より先に作る
             _playback = new PhrasePlayback(this, _playbackSource, _recordedPhrase, _capturingCount);
+            _capture = new MicrophoneCapture(RecordingDevicePreference.Recall());
             if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);
@@ -146,11 +151,7 @@ namespace Assets.Scripts.UI
         {
             _state.Value.BeginPhrase(onBegin: () =>
             {
-                // 前の起点はふつう弾き終わりか再生終了で取り出し済み。ただしバトンの引き継ぎ
-                // （MelodyPlayer.PromotePendingBatonIfAny）は再生終了を通らずにメロディを始め直すため、
-                // Single の弾き途中に届くと前の起点が残っている。捨てずに上書きすると録っている数が戻らず、
-                // 再生ボタンが押せないままになる。
-                DiscardPhrase();
+                // 前の起点は、弾き終わりか再生終了で必ず取り出し済み。
                 _phraseStart = _capture.MarkStart(phrase);
                 _capturingCount.Value++;
             });

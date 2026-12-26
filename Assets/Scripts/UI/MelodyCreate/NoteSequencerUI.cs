@@ -1,6 +1,7 @@
 using Assets.Scripts.Domain.Entities;
 using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.Domain.ValueObjects;
+using Assets.Scripts.UI.MelodyUI;
 using Assets.Scripts.UI.Piano;
 using R3;
 using System.Collections.Generic;
@@ -43,6 +44,14 @@ namespace Assets.Scripts.UI.MelodyCreate
 
             PianoController.Instance.OnRootKeyPressedAsObservable
                 .Subscribe(OnPianoKeyClicked)
+                .AddTo(this);
+
+            // 入力の確認音を残したままメロディのプレビューを始めると、確認音を止める予約が、
+            // プレビューで鳴っている同じ鍵盤を途中で止めてしまう。
+            // 再生中になるのは最初の音が鳴る前なので、プレビューの音は止めない。
+            MelodyPlayer.Instance.IsPlaying
+                .Where(isPlaying => isPlaying)
+                .Subscribe(_ => _previewPlayer.Stop())
                 .AddTo(this);
 
             MelodyCreateManager.Instance.DraftChanged

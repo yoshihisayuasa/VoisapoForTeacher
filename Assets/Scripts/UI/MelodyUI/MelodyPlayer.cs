@@ -279,8 +279,8 @@ namespace Assets.Scripts.UI.MelodyUI
             // 待機中に届いたバトンが割り込んで二重に再生を始めてしまう。
             _isPlaybackRunning = true;
 
-            // コルーチンの終わりでは下ろさない。Single は Execute をすぐ抜けても離鍵まで鳴っていて、
-            // バトンを引き継ぐときもそのまま次の再生が続く。下ろすのは StopMelodyCore だけ。
+            // コルーチンの終わりでは下ろさない。バトンを引き継ぐときは、そのまま次の再生が続く。
+            // 下ろすのは StopMelodyCore だけ。
             _isPlaying.Value = true;
 
             // 立場の判定はトークンで行う。SoundPlayManager のフラグは先生のトグル操作で

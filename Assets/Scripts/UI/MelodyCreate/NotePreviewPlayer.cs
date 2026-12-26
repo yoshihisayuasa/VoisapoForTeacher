@@ -27,14 +27,17 @@ namespace Assets.Scripts.UI.MelodyCreate
         /// </summary>
         public void Play(PianoNote key)
         {
-            StopCurrent();
+            Stop();
 
             _playingNote = key;
             PianoController.Instance.Play(key, true);
             _stopCoroutine = _coroutineHost.StartCoroutine(StopAfterDelay(key));
         }
 
-        private void StopCurrent()
+        /// <summary>
+        /// 鳴っているプレビュー音を止め、時間が来たら止める予約も取り消す。鳴っていなければ何もしない。
+        /// </summary>
+        public void Stop()
         {
             if (_stopCoroutine == null)
             {

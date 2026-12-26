@@ -20,7 +20,13 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
         {
             Context.NotifyMelodyBegan();
             piano.Play(pressedKey, settings.PlayPiano);
-            yield break;
+
+            // 離鍵（FinishMelody）で止められるまで終わらない。ここで抜けると押した時点で再生終了と記録され、
+            // 音源側が交代したときの待ち時間が、離した時刻ではなく押した時刻から測られてしまう。
+            while (true)
+            {
+                yield return null;
+            }
         }
 
         // 押している間だけ根音を鳴らす種別なので、離鍵で演奏を終える。
