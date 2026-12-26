@@ -21,6 +21,13 @@ namespace Assets.Scripts.UI.LessonRoom
         private readonly Subject<Unit> _onRoomNotFound = new();
         public Observable<Unit> OnRoomNotFound => _onRoomNotFound;
 
+        private readonly Subject<Unit> _onRoomFull = new();
+        /// <summary>
+        /// 部屋はあるが定員に達していて入れなかったとき。
+        /// 回線が突然切れると、Photon が切断に気づくまで前の自分が部屋に残るため、すぐ入り直すとこうなる。
+        /// </summary>
+        public Observable<Unit> OnRoomFull => _onRoomFull;
+
         private readonly Subject<Unit> _onRoomLeft = new();
         public Observable<Unit> OnRoomLeft => _onRoomLeft;
 
@@ -36,6 +43,7 @@ namespace Assets.Scripts.UI.LessonRoom
         {
             _onRoomJoined.Dispose();
             _onRoomNotFound.Dispose();
+            _onRoomFull.Dispose();
             _onRoomLeft.Dispose();
             _onConnectionError.Dispose();
         }
@@ -99,6 +107,11 @@ namespace Assets.Scripts.UI.LessonRoom
 
         public override void OnJoinRoomFailed(short returnCode, string message)
         {
+            if (returnCode == ErrorCode.GameFull)
+            {
+                _onRoomFull.OnNext(Unit.Default);
+                return;
+            }
             _onRoomNotFound.OnNext(Unit.Default);
         }
 

@@ -16,6 +16,10 @@ namespace Assets.Scripts.UI.LessonRoom
             japanese: "ログインできませんでした。IDを確認してください。",
             english: "Login failed. Please check the ID.");
 
+        private static readonly LocalizedMessage RoomFullBody = new(
+            japanese: "前の接続が残っています。10秒ほどまってからもう一度お試しください。",
+            english: "Your previous connection is still active. Please wait about 10 seconds and try again.");
+
         [SerializeField] private TMP_InputField _inputField;
         [SerializeField] private Button _joinButton;
         [SerializeField] private TMP_Text _buttonLabel;
@@ -42,7 +46,11 @@ namespace Assets.Scripts.UI.LessonRoom
                 .AddTo(this);
 
             _photonRoomJoiner.OnRoomNotFound
-                .Subscribe(_ => OnRoomNotFound())
+                .Subscribe(_ => OnJoinFailed(RoomNotFoundBody))
+                .AddTo(this);
+
+            _photonRoomJoiner.OnRoomFull
+                .Subscribe(_ => OnJoinFailed(RoomFullBody))
                 .AddTo(this);
 
             _photonRoomJoiner.OnConnectionError
@@ -110,11 +118,11 @@ namespace Assets.Scripts.UI.LessonRoom
             RefreshButton();
         }
 
-        private void OnRoomNotFound()
+        private void OnJoinFailed(LocalizedMessage body)
         {
             _isBusy = false;
             RefreshButton();
-            ConfirmModalUI.Show(RoomNotFoundBody.ForCurrentLanguage());
+            ConfirmModalUI.Show(body.ForCurrentLanguage());
         }
 
         private void OnDisconnected()
