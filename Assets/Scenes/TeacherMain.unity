@@ -3296,7 +3296,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8036383177246884414, guid: ef9a3c34d4b90754b811b12fca1a5174, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -10964,7 +10964,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6239c699c1d3bd841bce7aa72ae06bbf, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.StudentVersionObserver
-  _minRequiredVersion: 1.0.0
+  _minRequiredVersion: 2.0.0
 --- !u!1 &2027368898
 GameObject:
   m_ObjectHideFlags: 0
