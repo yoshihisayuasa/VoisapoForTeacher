@@ -1,7 +1,9 @@
 using Assets.Scripts.Infrastructure;
 using Assets.Scripts.Domain.Entities;
+using Assets.Scripts.Domain.StaticValues;
 using Assets.Scripts.Domain.ValueObjects;
 using R3;
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -53,6 +55,19 @@ namespace Assets.Scripts.UI.MelodyUI
         public IReadOnlyList<SavedMelody> GetAllMelodies() => _melodies;
         public bool ContainsMelodyWithName(string name) => _melodies.Exists(e => e.Melody.Name == name);
 
+        /// <summary>
+        /// メロディをもう1つ増やせるなら onAllowed、一覧がいっぱいなら onFull を呼ぶ。
+        /// </summary>
+        public void GateAdd(Action onAllowed, Action onFull)
+        {
+            if (_melodies.Count < MelodyListRules.MaxMelodies)
+            {
+                onAllowed();
+                return;
+            }
+            onFull();
+        }
+
         public void AddMelody(Melody melody)
         {
             _melodies.Add(new SavedMelody(melody, NextAvailablePosition()));
@@ -91,11 +106,22 @@ namespace Assets.Scripts.UI.MelodyUI
         public void RemoveMelody(SavedMelody entry)
         {
             _melodies.Remove(entry);
+            MoveOverflowIntoFreeSlot();
             if (CurrentMelody == entry.Melody)
             {
                 SetCurrentMelody(FindDefaultMelody());
             }
             SaveAllMelodies();
+        }
+
+        /// <summary>
+        /// 旧バージョンから上限を超えて引き継いだメロディは、枠がなく一覧に出ていない。
+        /// 削除で空いた枠へ1つ移し、一覧に出す。
+        /// </summary>
+        private void MoveOverflowIntoFreeSlot()
+        {
+            var overflow = _melodies.Find(e => e.Position >= MelodyListRules.MaxMelodies);
+            overflow?.SetPosition(NextAvailablePosition());
         }
 
         public void SaveAllMelodies()

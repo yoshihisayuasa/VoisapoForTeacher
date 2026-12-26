@@ -43,6 +43,11 @@ namespace Assets.Scripts.UI
                 SavedMelody entry = entries[idx];
 
                 Transform parent = GetSlotByPosition(entry.Position);
+                if (parent == null)
+                {
+                    // 旧バージョンから上限を超えて引き継いだメロディ。枠が空くまで一覧に出さない（データは残る）。
+                    continue;
+                }
 
                 var btn = Instantiate(_buttonPrefab, parent);
 

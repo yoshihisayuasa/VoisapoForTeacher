@@ -43,7 +43,10 @@ namespace Assets.Scripts.Infrastructure
             }
 
             var type = typeof(LegacyScaleDataWrapper);
-            for (int i = 0; i < legacy.ScaleName.Count; i++)
+            // 旧アプリは末尾の曲を削除しても曲数（ScaleNum）を減らすだけで、名前と音は配列に残す。
+            // 曲数より後ろまで読むと、削除したはずの曲が移行で復活する。
+            int count = Math.Min(legacy.ScaleNum, legacy.ScaleName.Count);
+            for (int i = 0; i < count; i++)
             {
                 // 旧フォーマットの表記をシードに揃える。揃わないと組み込みとの重複を弾けず、同じメロディが2つ並ぶ。
                 string name = legacy.ScaleName[i]

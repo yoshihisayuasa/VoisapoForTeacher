@@ -113,6 +113,14 @@ namespace Assets.Scripts.Domain.Entities
         }
 
         /// <summary>
+        /// 保存するメロディの名前として使えるか。名前のないメロディは読み込み時に捨てられるため、付けさせない。
+        /// </summary>
+        public static bool IsValidName(string name)
+        {
+            return !string.IsNullOrWhiteSpace(name);
+        }
+
+        /// <summary>
         /// このメロディを選択して良いかを課金状態に照らして判断する。
         /// 無料メロディは常に選べる。プレミアム限定メロディは購読中だけ選べ、
         /// 期限切れ後も一覧には残るが選択できない。

@@ -178,14 +178,19 @@ namespace Assets.Scripts.UI
             //        （生徒が先に入室して待っているケースはイベントでは検知できない）。
             SoundPlayManager.Instance.SetStudentConnected(_gateway.HasConnectedStudent);
 
+            // 先生自身の接続が切れたときも、生徒がいなくなったものとして扱う。生徒の退室は通知されないため、
+            // ここで扱わないと「生徒側で鳴らす」状態のまま残り、先生の端末で音が出なくなる。
+            var studentPresence = _gateway.StudentPresenceChanged
+                .Merge(_gateway.SelfLeftRoom.Select(_ => false));
+
             // 生徒ありに切り替えると、実効状態が先生の意図（トグル）に戻る。
-            _gateway.StudentPresenceChanged
+            studentPresence
                 .Subscribe(connected => SoundPlayManager.Instance.SetStudentConnected(connected))
                 .AddTo(this);
 
             // 再生権限（バトン）を持つ生徒が切断すると委譲が永遠に完了しないため、先生が自己回収する。
             // 上の SetStudentConnected の購読が先に走り、実効状態（先生が音源側）へ戻ってから呼ばれる。
-            _gateway.StudentPresenceChanged
+            studentPresence
                 .Where(connected => !connected)
                 .Subscribe(_ => MelodyPlayer.Instance.ReclaimPlaybackAuthority())
                 .AddTo(this);

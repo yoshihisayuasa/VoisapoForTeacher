@@ -1,3 +1,4 @@
+using Assets.Scripts.Domain.Entities;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,6 +16,14 @@ namespace Assets.Scripts.UI.MelodyCreate
         {
             _okButton.onClick.AddListener(OnOkButtonClicked);
             _cancelButton.onClick.AddListener(OnCancelButtonClicked);
+
+            _nameInputField.onValueChanged.AddListener(RefreshOkButton);
+            RefreshOkButton(_nameInputField.text);
+        }
+
+        private void RefreshOkButton(string name)
+        {
+            _okButton.interactable = Melody.IsValidName(name);
         }
 
         private void OnOkButtonClicked()
