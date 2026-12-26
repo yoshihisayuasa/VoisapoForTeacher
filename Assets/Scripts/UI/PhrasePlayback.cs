@@ -51,7 +51,7 @@ namespace Assets.Scripts.UI
         }
 
         /// <summary>
-        /// 聞き返しを降ろす。鍵盤の動きと声の両方を止める。コルーチンを止めるだけでは、
+        /// 聞き返しを降ろす。声を止め、鍵盤の色はそのまま残す。コルーチンを止めるだけでは、
         /// 先に鳴らし始めた声が残って二重に重なる。コルーチンを止めると Run の末尾を通らないため、
         /// 聞き返し中の表示もここで戻す。
         /// </summary>
@@ -75,9 +75,7 @@ namespace Assets.Scripts.UI
             var phrase = _latestPhrase.CurrentValue;
             if (phrase != null)
             {
-                var piano = PianoController.Instance;
-                piano.StopAllKeys(true);
-                yield return phrase.Replay(piano, _source);
+                yield return phrase.Replay(PianoController.Instance, _source);
             }
 
             _isActive.Value = false;

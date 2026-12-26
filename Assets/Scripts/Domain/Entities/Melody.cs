@@ -211,5 +211,15 @@ namespace Assets.Scripts.Domain.Entities
             }
             return notes;
         }
+
+        /// <summary>
+        /// 根音を与えたとき、このメロディで歌う音の目安になる鍵盤を重複なしで返す。
+        /// メロディパートの鍵盤。音符を持たない種別（和音＋メトロノームなど）では和音の鍵盤。
+        /// </summary>
+        public IReadOnlyList<PianoNote> GuideKeysAt(PianoNote rootKey)
+        {
+            var intervals = Notes.Count > 0 ? Notes.Select(note => note.Interval) : Chord.Intervals;
+            return intervals.Select(interval => rootKey + interval).Distinct().ToList();
+        }
     }
 }

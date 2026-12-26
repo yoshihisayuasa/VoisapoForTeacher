@@ -31,8 +31,8 @@ namespace Assets.Scripts.UI.MelodyUI
         public Observable<Unit> OnPlayEnded => _onPlayEnded;
         /// <summary>
         /// メロディを弾き始めた。録音はここを1フレーズの起点にする。
-        /// 運ぶのは「何を・どのキーで・どのテンポで弾くか」。自動転調では周ごとにキーが変わるため、
-        /// 録音の伴奏をあとから復元するには、周の頭で組み合わせを確定させておく必要がある。
+        /// 運ぶのは「何を・どのキーで弾くか」。自動転調では周ごとにキーが変わるため、
+        /// 録音したときの鍵盤をあとから表示するには、周の頭で組み合わせを確定させておく必要がある。
         /// 弾き始めに確定させるので、弾き終わる前に録音を止めても、何を弾いていたかが分かる。
         /// </summary>
         public Observable<PlayedPhrase> OnMelodyBegan => _onMelodyBegan;
@@ -204,7 +204,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
         void IMelodyPlaybackContext.NotifyMelodyBegan()
         {
-            _onMelodyBegan.OnNext(new PlayedPhrase(_currentMelody, _playingRoot, BPMManager.Instance.Current));
+            _onMelodyBegan.OnNext(new PlayedPhrase(_currentMelody, _playingRoot));
         }
 
         void IMelodyPlaybackContext.NotifyMelodyEnded()

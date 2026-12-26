@@ -90,7 +90,7 @@ namespace Assets.Scripts.Infrastructure
         }
 
         /// <summary>
-        /// 起点から現在まで（閉じていれば閉じた時点まで）を、頭の遅れぶんを落として切り出す。残る長さが無ければ null。
+        /// 起点から現在まで（閉じていれば閉じた時点まで）を切り出す。長さが無ければ null。
         /// 起点を取ったあとにマイクを開き直したなら、その録音はもう残っていないので null。
         /// </summary>
         internal AudioClip ExtractSince(AudioClip markedBuffer, int startPosition, double startTime)
@@ -115,15 +115,11 @@ namespace Assets.Scripts.Infrastructure
                 start = end;
                 length = total;
             }
-
-            // 頭の遅れぶん（スピーカーとマイク）を落とす。リングバッファなので、末尾を越えたら先頭に戻す
-            int lead = (int)(RecordingRules.CaptureLeadSec * _buffer.frequency);
-            length -= lead;
             if (length <= 0)
             {
                 return null;
             }
-            return CreateClip((start + lead) % total, length);
+            return CreateClip(start, length);
         }
 
         // 切り出す区間だけを読む。GetData は末尾を越えると先頭に戻って読み続けるので、

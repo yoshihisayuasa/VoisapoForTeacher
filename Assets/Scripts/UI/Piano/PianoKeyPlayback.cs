@@ -68,6 +68,15 @@ namespace Assets.Scripts.UI.Piano
             StopCore(key, setPlayedColor: true);
         }
 
+        /// <summary>
+        /// 音は鳴らさず、「演奏済み」色だけを付ける。
+        /// </summary>
+        public void MarkPlayed(PianoNote key)
+        {
+            _coloredKeys.Add(key);
+            GetKeyUI(key).SetKeyVisual(true);
+        }
+
         private void StopCore(PianoNote key, bool setPlayedColor)
         {
             _playingKeys.Remove(key);

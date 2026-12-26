@@ -227,6 +227,27 @@ namespace Assets.Scripts.UI.Piano
         }
 
         /// <summary>
+        /// 前に弾いたフレーズの鍵盤を表示する。付いている色を消し、root を選び直して、
+        /// keys に「演奏済み」色を付けて、画面内に収める。音は鳴らさない。
+        /// 選び直さないと、今の根音が残り、どのキーで弾いたのか分からなくなる。
+        /// 音域の目印は「演奏済み」色より優先され、端の鍵盤の色を隠すため消す。
+        /// 選び直しの通知で目印が付け直されるので、消すのは選び直したあと。
+        /// </summary>
+        public void ShowPlayed(PianoNote root, IReadOnlyList<PianoNote> keys)
+        {
+            _playback.StopAllKeys(true);
+            SelectKey(root);
+            ClearHighlight();
+            foreach (var key in keys)
+            {
+                _playback.MarkPlayed(key);
+            }
+
+            var shownKeys = keys.Append(root).ToList();
+            EnsureRangeVisible(new PianoKeyRange(shownKeys.Min(), shownKeys.Max()));
+        }
+
+        /// <summary>
         /// 指定したキー範囲が viewport に収まるよう ScrollRect をスクロールする。
         /// range は鍵盤内であること（呼び出し元が演奏可能な位置でだけ呼ぶ）。
         /// </summary>
