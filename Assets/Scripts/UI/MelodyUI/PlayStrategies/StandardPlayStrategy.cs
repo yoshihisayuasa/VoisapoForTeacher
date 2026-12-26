@@ -30,8 +30,6 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
             // 変わる。これを読み戻すと、転調先もバトンに載せるキーもカーソル位置に飛ぶ。
             while (Context.TryNextAutoKeyChangeRoot(out var nextKey))
             {
-                piano.StopAllKeys(true);
-
                 // 権限委譲: 自分がもう音源側でないなら、弾き切ったこの境界で止めて渡す。
                 // 新権威は同じキーから再開する（サイド切替の周は移調しない、従来の挙動を維持）。
                 // 渡したらこのセッションは終了。FinishMelody は呼ばず（＝描画側に転じる）抜ける。
@@ -45,6 +43,9 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
                     break;
                 }
 
+                // 前の周の「演奏済み」色は、次の周へ進むと決まってから消す。
+                // 先に消すと、音域端で終わったときに最後に弾いた鍵盤の色が残らない。
+                piano.StopAllKeys(true);
                 Context.AdvanceTo(nextKey);
                 Context.NotifyTeacherPlayStatus();
 
