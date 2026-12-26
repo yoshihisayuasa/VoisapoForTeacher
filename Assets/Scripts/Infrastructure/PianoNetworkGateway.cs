@@ -46,6 +46,11 @@ namespace Assets.Scripts.Infrastructure
             public const byte PlaybackBaton = 10;
         }
 
+        // いまの演奏の番号。先生が鍵盤を押すたびに進み、生徒は押下と一緒に受け取って揃える。
+        // 周キーとバトンに付けて送り、番号が違えば捨てる。先生が新しく弾き始めたのと行き違いで届いた、
+        // 前の演奏の知らせに従うと、先生の画面だけ前のキーに戻ってしまう。
+        private int _performanceNumber;
+
         private readonly Subject<PianoNote> _keyDownReceived = new();
         private readonly Subject<PianoNote> _keyUpReceived = new();
         private readonly Subject<Melody> _melodyReceived = new();
@@ -152,7 +157,8 @@ namespace Assets.Scripts.Infrastructure
         public void SendKeyDown(PianoNote note)
         {
             if (!CanSend()) return;
-            RaiseToOthers(EventCode.KeyDown, note.Index);
+            _performanceNumber++;
+            RaiseToOthers(EventCode.KeyDown, WithPerformanceNumber(note));
         }
 
         public void SendKeyUp(PianoNote note)
@@ -181,13 +187,13 @@ namespace Assets.Scripts.Infrastructure
         public void SendLoopKey(PianoNote note)
         {
             if (!PhotonNetwork.InRoom) return;
-            RaiseToOthers(EventCode.LoopKey, note.Index);
+            RaiseToOthers(EventCode.LoopKey, WithPerformanceNumber(note));
         }
 
         public void SendPlaybackBaton(PianoNote note)
         {
             if (!PhotonNetwork.InRoom) return;
-            RaiseToOthers(EventCode.PlaybackBaton, note.Index);
+            RaiseToOthers(EventCode.PlaybackBaton, WithPerformanceNumber(note));
         }
 
         private static bool CanSend()
@@ -210,7 +216,9 @@ namespace Assets.Scripts.Infrastructure
             switch (photonEvent.Code)
             {
                 case EventCode.KeyDown:
-                    _keyDownReceived.OnNext(ToNote(photonEvent.CustomData));
+                    var (pressedNote, startedNumber) = ToNoteWithPerformanceNumber(photonEvent.CustomData);
+                    _performanceNumber = startedNumber;
+                    _keyDownReceived.OnNext(pressedNote);
                     break;
 
                 case EventCode.KeyUp:
@@ -245,11 +253,11 @@ namespace Assets.Scripts.Infrastructure
                     break;
 
                 case EventCode.LoopKey:
-                    _loopKeyReceived.OnNext(ToNote(photonEvent.CustomData));
+                    PublishIfCurrentPerformance(_loopKeyReceived, photonEvent.CustomData);
                     break;
 
                 case EventCode.PlaybackBaton:
-                    _playbackBatonReceived.OnNext(ToNote(photonEvent.CustomData));
+                    PublishIfCurrentPerformance(_playbackBatonReceived, photonEvent.CustomData);
                     break;
 
                 // Photon 内部イベント（コード200以降）等は対象外なので無視する。
@@ -261,6 +269,29 @@ namespace Assets.Scripts.Infrastructure
         private static PianoNote ToNote(object payload)
         {
             return new PianoNote((PianoNoteEnum)(int)payload);
+        }
+
+        // いまの演奏の知らせだけを流す。前の演奏のものは捨てる。
+        private void PublishIfCurrentPerformance(Subject<PianoNote> received, object payload)
+        {
+            var (note, number) = ToNoteWithPerformanceNumber(payload);
+            if (number != _performanceNumber)
+            {
+                return;
+            }
+            received.OnNext(note);
+        }
+
+        private int[] WithPerformanceNumber(PianoNote note)
+        {
+            return new[] { note.Index, _performanceNumber };
+        }
+
+        // WithPerformanceNumber で詰めたものを取り出す。並び順は揃えること。
+        private static (PianoNote note, int number) ToNoteWithPerformanceNumber(object payload)
+        {
+            var values = (int[])payload;
+            return (ToNote(values[0]), values[1]);
         }
 
         private void OnDestroy()
