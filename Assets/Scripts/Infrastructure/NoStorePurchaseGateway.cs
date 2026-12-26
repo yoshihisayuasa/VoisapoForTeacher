@@ -12,8 +12,6 @@ namespace Assets.Scripts.Infrastructure
     /// </summary>
     public sealed class NoStorePurchaseGateway : IPurchaseGateway
     {
-        public string ManagementUrl => string.Empty;
-
         public UniTask<EntitlementResult> FetchEntitlementAsync()
         {
             Debug.LogWarning("[Entitlement] このプラットフォームはストア課金に対応していません。Free として扱います。");

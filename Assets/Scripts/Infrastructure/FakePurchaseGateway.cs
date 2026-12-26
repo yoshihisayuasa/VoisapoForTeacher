@@ -57,8 +57,6 @@ namespace Assets.Scripts.Infrastructure
             }
         }
 
-        public string ManagementUrl => "https://example.com/fake-subscription-management";
-
         public UniTask<EntitlementResult> FetchEntitlementAsync()
         {
             if (Offline)

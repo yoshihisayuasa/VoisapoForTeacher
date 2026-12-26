@@ -21,9 +21,6 @@ namespace Assets.Scripts.UI
 
         private IPurchaseGateway _gateway;
 
-        /// <summary>解約・プラン変更を行うストアの購読管理画面。</summary>
-        public string ManagementUrl => _gateway.ManagementUrl;
-
         private EntitlementManager()
         {
         }

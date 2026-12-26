@@ -23,8 +23,6 @@ namespace Assets.Scripts.Infrastructure
         private const string MonthlyProductId = "getsugaku1900";
         private const string YearlyProductId = "nengaku_jpy14900";
 
-        public string ManagementUrl => "macappstores://apps.apple.com/account/subscriptions";
-
         private readonly StoreController _store = UnityIAPServices.StoreController();
 
         private UniTaskCompletionSource _productsFetch;

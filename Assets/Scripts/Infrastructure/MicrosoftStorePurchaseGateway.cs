@@ -26,8 +26,6 @@ namespace Assets.Scripts.Infrastructure
         /// <summary>サブスクリプションアドオンは Durable として取得する。</summary>
         private static readonly string[] SubscriptionProductKinds = { "Durable" };
 
-        public string ManagementUrl => "ms-windows-store://account/subscriptions";
-
         public async UniTask<EntitlementResult> FetchEntitlementAsync()
         {
 #if ENABLE_WINMD_SUPPORT

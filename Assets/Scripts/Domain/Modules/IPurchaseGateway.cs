@@ -21,8 +21,5 @@ namespace Assets.Scripts.Domain.Modules
 
         /// <summary>月額／年額のローカライズ済み価格を取得する。</summary>
         UniTask<PlanPrices> GetPlanPricesAsync();
-
-        /// <summary>解約・プラン変更を行うストアの購読管理画面。アプリ内では解約処理をしない。</summary>
-        string ManagementUrl { get; }
     }
 }
