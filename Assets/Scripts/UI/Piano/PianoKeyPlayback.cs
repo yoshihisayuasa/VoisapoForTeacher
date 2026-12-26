@@ -96,7 +96,7 @@ namespace Assets.Scripts.UI.Piano
         /// <summary>
         /// 再生中の全鍵盤を停止する。
         /// setKeyVisual が true なら「演奏済み」色も含めて全色をリセットし、
-        /// false なら再生中だった鍵盤を「演奏済み」色として保持する。
+        /// false なら再生中だった鍵盤を「演奏済み」色に変えて残す。
         /// </summary>
         public void StopAllKeys(bool setKeyVisual)
         {
@@ -111,7 +111,7 @@ namespace Assets.Scripts.UI.Piano
                 }
                 else
                 {
-                    _coloredKeys.Add(key);
+                    MarkPlayed(key);
                 }
             }
             _playingKeys.Clear();
