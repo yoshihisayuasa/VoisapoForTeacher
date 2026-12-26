@@ -24,6 +24,9 @@ namespace Assets.Scripts.UI.Piano
         private RangeEdge _rangeEdge = RangeEdge.None;
         private bool _isSelected;
 
+        // 「演奏済み」より後に範囲の端の目印が付いたか。両方が付いた鍵盤では、後から付いたほうの色を出す。
+        private bool _isRangeEdgeNewer;
+
         private Image _keyLabelBg;
         private Color _defaultColor;
 
@@ -54,6 +57,7 @@ namespace Assets.Scripts.UI.Piano
         public void SetKeyVisual(bool setPlayedColor)
         {
             _playbackState = setPlayedColor ? PlaybackState.Played : PlaybackState.NotPlayed;
+            _isRangeEdgeNewer = false;
             UpdateVisual();
         }
 
@@ -77,12 +81,14 @@ namespace Assets.Scripts.UI.Piano
         public void MarkAsRangeMax()
         {
             _rangeEdge = RangeEdge.Max;
+            _isRangeEdgeNewer = true;
             UpdateVisual();
         }
 
         public void MarkAsRangeMin()
         {
             _rangeEdge = RangeEdge.Min;
+            _isRangeEdgeNewer = true;
             UpdateVisual();
         }
 
@@ -108,6 +114,8 @@ namespace Assets.Scripts.UI.Piano
         /// 「選択（根音）」と「範囲の端（Min/Max）」は独立した状態として保持し、
         /// 同じ鍵盤に重なったときの優先順位はここで一元的に解決する。
         /// 選択が外れれば、残っている状態（Min/Max等）の色が自然に現れる。
+        /// 「演奏済み」と「範囲の端」は、後から付いたほうを優先する。弾き終えた鍵盤は演奏済みの色になり、
+        /// そのあと根音を動かせば、新しい範囲の目印が見える。
         /// </summary>
         private void UpdateVisual()
         {
@@ -120,6 +128,12 @@ namespace Assets.Scripts.UI.Piano
             if (_isSelected)
             {
                 _keyLabelBg.color = AppColors.Accent;
+                return;
+            }
+
+            if (_playbackState == PlaybackState.Played && !_isRangeEdgeNewer)
+            {
+                _keyLabelBg.color = AppColors.PianoKeyPlayed;
                 return;
             }
 
