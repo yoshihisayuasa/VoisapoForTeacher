@@ -79,9 +79,14 @@ namespace Assets.Scripts.UI
             // 前のマイクのバッファはもう使わないので破棄する。歌い終わりを待っているフレーズは切り出せずに捨てられるが、
             // マイクの切り替えは弾いている最中には行わないので問題ない。
             EndPhrase();
+            ReplaceCapture(deviceName);
+            _state.Value = RecordingState.Disabled;
+        }
+
+        private void ReplaceCapture(string deviceName)
+        {
             _capture.Release();
             _capture = new MicrophoneCapture(deviceName);
-            _state.Value = RecordingState.Disabled;
         }
 
         public void ToggleRecording()
@@ -97,8 +102,11 @@ namespace Assets.Scripts.UI
             _capture.Close();
         }
 
+        // 使うマイクは開くたびに決め直す。選んだマイクが抜かれていれば、既定のマイクで録る。
+        // 抜かれたマイクの名前を持ち続けると開けず、設定画面には「既定のマイク」と出るため選び直すこともできない。
         private bool OpenMic()
         {
+            ReplaceCapture(RecordingDevicePreference.Recall());
             if (_capture.Open())
             {
                 return true;
