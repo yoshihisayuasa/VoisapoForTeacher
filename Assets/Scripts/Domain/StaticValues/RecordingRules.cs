@@ -21,27 +21,12 @@ namespace Assets.Scripts.Domain.StaticValues
         public const float CaptureTailSec = 0.5f;
 
         /// <summary>
-        /// 録音の頭から音の出だしを探す範囲（秒）。
-        /// メロディは録音の起点で鳴り始めるので、出だしはスピーカーとマイクの遅れぶん後ろにしかない。
-        /// これより後ろで見つかった音は伴奏の回り込みではない（話し声など）とみなし、頭を削らない。
+        /// 録音の頭から落とす秒数。アプリが音を鳴らしてから、スピーカーを出てマイクに入るまでの遅れ。
+        /// 聴き直しでは声と鍵盤を同時に走らせるため、落とさないと鍵盤が声より先に進む。
+        /// 有線スピーカーでの実測（約 0.27 秒）から、最初の音の頭が欠けないよう少し短くした決め打ち。Bluetooth スピーカーでは足りず、鍵盤が先に進む（仕様書.md の「既知の不具合」を参照）。
+        /// 録音から音の出だしを探して測ることはしない。メロディの直前まで鳴っている和音も遅れて入るため、
+        /// それを出だしと誤る。
         /// </summary>
-        public const float OnsetSearchSec = 1.0f;
-
-        /// <summary>
-        /// 出だしとみなす音量。録音全体の最大音量に対する割合。
-        /// 絶対値で決めると、マイクの感度や部屋の広さで当たり外れが出る。
-        /// </summary>
-        public const float OnsetThresholdRatio = 0.1f;
-
-        /// <summary>
-        /// 録音全体の最大音量がこれに届かなければ無音とみなし、頭を削らない。
-        /// 無音に割合の閾値を当てると、雑音の山を出だしと誤る。
-        /// </summary>
-        public const float SilenceLevel = 0.02f;
-
-        /// <summary>
-        /// 出だしから手前に残す秒数。閾値を超えた瞬間で切ると、発音の立ち上がりが欠けて聴こえる。
-        /// </summary>
-        public const float OnsetPreRollSec = 0.01f;
+        public const float CaptureLeadSec = 0.25f;
     }
 }

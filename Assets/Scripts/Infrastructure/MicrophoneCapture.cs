@@ -1,4 +1,3 @@
-using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.Domain.StaticValues;
 using Assets.Scripts.Domain.ValueObjects;
 using UnityEngine;
@@ -91,7 +90,7 @@ namespace Assets.Scripts.Infrastructure
         }
 
         /// <summary>
-        /// 起点から現在まで（閉じていれば閉じた時点まで）を、頭の無音を落として切り出す。長さが無ければ null。
+        /// 起点から現在まで（閉じていれば閉じた時点まで）を、頭の遅れぶんを落として切り出す。残る長さが無ければ null。
         /// 起点を取ったあとにマイクを開き直したなら、その録音はもう残っていないので null。
         /// </summary>
         internal AudioClip ExtractSince(AudioClip markedBuffer, int startPosition, double startTime)
@@ -116,11 +115,15 @@ namespace Assets.Scripts.Infrastructure
                 start = end;
                 length = total;
             }
+
+            // 頭の遅れぶん（スピーカーとマイク）を落とす。リングバッファなので、末尾を越えたら先頭に戻す
+            int lead = (int)(RecordingRules.CaptureLeadSec * _buffer.frequency);
+            length -= lead;
             if (length <= 0)
             {
                 return null;
             }
-            return CreateClip(start, length);
+            return CreateClip((start + lead) % total, length);
         }
 
         // 切り出す区間だけを読む。GetData は末尾を越えると先頭に戻って読み続けるので、
@@ -129,20 +132,9 @@ namespace Assets.Scripts.Infrastructure
         {
             var samples = new float[length * _buffer.channels];
             _buffer.GetData(samples, start);
-            return CreateClipFromOnset(samples, _buffer.channels);
-        }
 
-        // 頭の無音（スピーカーとマイクの遅れぶん）を落とし、音の出だしから始まるクリップにする。
-        // 聴き直しでは声と鍵盤を同時に走らせるため、無音が残ると鍵盤が声より先に進む。
-        private AudioClip CreateClipFromOnset(float[] samples, int channels)
-        {
-            int onset = SoundOnset.FindFrame(samples, channels, _buffer.frequency);
-            int length = samples.Length / channels - onset;
-            var trimmed = new float[length * channels];
-            System.Array.Copy(samples, onset * channels, trimmed, 0, trimmed.Length);
-
-            var clip = AudioClip.Create(_buffer.name, length, channels, _buffer.frequency, false);
-            clip.SetData(trimmed, 0);
+            var clip = AudioClip.Create(_buffer.name, length, _buffer.channels, _buffer.frequency, false);
+            clip.SetData(samples, 0);
             return clip;
         }
     }
