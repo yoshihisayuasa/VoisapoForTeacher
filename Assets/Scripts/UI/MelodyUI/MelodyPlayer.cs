@@ -264,9 +264,20 @@ namespace Assets.Scripts.UI.MelodyUI
         /// </summary>
         private void AdvanceTo(PianoNote nextKey)
         {
-            _playingRoot = nextKey;
-            PianoController.Instance.SelectKey(nextKey);
+            MoveRootTo(nextKey);
             _onLoopKeyPlayed.OnNext(nextKey);
+        }
+
+        /// <summary>
+        /// 鳴らすルートを動かし、そのキーで使う鍵盤を画面内に収める。
+        /// 自動転調では周ごとにキーが動くため、押したときに収めるだけでは、やがて画面の外に出てしまう。
+        /// </summary>
+        private void MoveRootTo(PianoNote key)
+        {
+            var piano = PianoController.Instance;
+            _playingRoot = key;
+            piano.SelectKey(key);
+            _rangePresenter.EnsureVisible(piano, _currentMelody);
         }
 
         /// <summary>
@@ -335,10 +346,8 @@ namespace Assets.Scripts.UI.MelodyUI
 
             StopMelodyAndReset();
 
-            var piano = PianoController.Instance;
-            _playingRoot = key;
-            piano.SelectKey(key);
-            _playbackCoroutine = StartCoroutine(RunPlayback(piano, _currentMelody, SettingsForAuthority()));
+            MoveRootTo(key);
+            _playbackCoroutine = StartCoroutine(RunPlayback(PianoController.Instance, _currentMelody, SettingsForAuthority()));
         }
 
         /// <summary>
