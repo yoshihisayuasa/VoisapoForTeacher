@@ -6,7 +6,7 @@ using Assets.Scripts.Infrastructure;
 namespace Assets.Scripts.UI
 {
     /// <summary>
-    /// STOPボタンのUI。押下（またはスペースキー）で再生中メロディ/メトロノームを止め、
+    /// STOPボタンのUI。押下（またはスペースキー）で再生中メロディ/メトロノームと録音の聞き返しを止め、
     /// 先生は停止を生徒へ送信する（色は一切変更しない）。止め方は MelodyStopper に委ねる。
     /// 先生シーンにのみ存在するため、生徒向けのガードは持たない。
     /// </summary>
@@ -49,6 +49,7 @@ namespace Assets.Scripts.UI
         private void Stop()
         {
             _stopper.Stop();
+            PhraseRecorder.Instance.StopPlayback();
         }
     }
 }

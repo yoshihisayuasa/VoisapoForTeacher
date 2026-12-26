@@ -52,9 +52,13 @@ namespace Assets.Scripts.UI.Modal
             ShowPricesAsync().Forget();
         }
 
+        // 待っている間に画面を閉じられたら、破棄済みの部品に触らないよう、画面側の待ちだけをやめる。
+        // 購入や復元そのものは続き、結果は EntitlementManager に反映される。
+
         private async UniTaskVoid ShowPricesAsync()
         {
-            var prices = await EntitlementManager.Instance.GetPlanPricesAsync();
+            var prices = await EntitlementManager.Instance.GetPlanPricesAsync()
+                .AttachExternalCancellation(destroyCancellationToken);
 
             _monthlyPriceText.text = prices.PriceOf(SubscriptionPlan.Monthly);
             _yearlyPriceText.text = prices.PriceOf(SubscriptionPlan.Yearly);
@@ -63,7 +67,8 @@ namespace Assets.Scripts.UI.Modal
         private async UniTaskVoid PurchaseAsync(SubscriptionPlan plan)
         {
             SetBusy(true);
-            await EntitlementManager.Instance.PurchaseAsync(plan);
+            await EntitlementManager.Instance.PurchaseAsync(plan)
+                .AttachExternalCancellation(destroyCancellationToken);
             SetBusy(false);
             CloseWhenPremium();
         }
@@ -71,7 +76,8 @@ namespace Assets.Scripts.UI.Modal
         private async UniTaskVoid RestoreAsync()
         {
             SetBusy(true);
-            await EntitlementManager.Instance.RestoreAsync();
+            await EntitlementManager.Instance.RestoreAsync()
+                .AttachExternalCancellation(destroyCancellationToken);
             SetBusy(false);
             CloseWhenPremium();
         }

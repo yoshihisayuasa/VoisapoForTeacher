@@ -208,6 +208,12 @@ namespace Assets.Scripts.UI
             _playback.Play();
         }
 
+        /// <summary>聞き返しを止める。聞き返していなければ何も起きない。</summary>
+        public void StopPlayback()
+        {
+            _playback.Stop();
+        }
+
         private void OnDestroy()
         {
             _capture.Release();

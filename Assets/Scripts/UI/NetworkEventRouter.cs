@@ -168,7 +168,8 @@ namespace Assets.Scripts.UI
 
         private static void ResetRoomDerivedState()
         {
-            MelodyPlayer.Instance.FinishMelody();
+            // 弾いていたメロディも手放す。覚えたままだと、入り直したときに前のメロディで再生を引き継ぎうる。
+            MelodyPlayer.Instance.StopByOperation();
             AutoKeyChangeManager.Instance.ApplyRemote(AutoKeyChangeState.None);
             SoundPlayManager.Instance.SetState(false);
         }
@@ -188,16 +189,8 @@ namespace Assets.Scripts.UI
             var studentPresence = _gateway.StudentPresenceChanged
                 .Merge(_gateway.SelfLeftRoom.Select(_ => false));
 
-            // 生徒ありに切り替えると、実効状態が先生の意図（トグル）に戻る。
             studentPresence
-                .Subscribe(connected => SoundPlayManager.Instance.SetStudentConnected(connected))
-                .AddTo(this);
-
-            // 再生権限（バトン）を持つ生徒が切断すると委譲が永遠に完了しないため、先生が自己回収する。
-            // 上の SetStudentConnected の購読が先に走り、実効状態（先生が音源側）へ戻ってから呼ばれる。
-            studentPresence
-                .Where(connected => !connected)
-                .Subscribe(_ => MelodyPlayer.Instance.ReclaimPlaybackAuthority())
+                .Subscribe(ApplyStudentPresence)
                 .AddTo(this);
 
             _gateway.StudentJoined
@@ -205,6 +198,18 @@ namespace Assets.Scripts.UI
                 .AddTo(this);
 
             StartCoroutine(ResendToStudentAlreadyInRoom());
+        }
+
+        /// <summary>
+        /// 生徒の入退室（先生自身の切断を含む）を反映する。鳴らす側が変わるため、演奏中なら止める。
+        /// 続けると、入室したばかりの生徒は弾いているメロディを知らないまま再生権限を渡され、
+        /// 退室した生徒が権限を持っていれば誰も演奏を続けられない。
+        /// 生徒ありに切り替えると、実効状態が先生の意図（トグル）に戻る。
+        /// </summary>
+        private static void ApplyStudentPresence(bool connected)
+        {
+            MelodyPlayer.Instance.StopByOperation();
+            SoundPlayManager.Instance.SetStudentConnected(connected);
         }
 
         /// <summary>

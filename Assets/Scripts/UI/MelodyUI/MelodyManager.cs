@@ -135,7 +135,9 @@ namespace Assets.Scripts.UI.MelodyUI
 
         public void NavigateToMelodyCreate(string sceneName)
         {
-            MelodyPlayer.Instance.StopMelodyAndReset();
+            // 鳴らしていたメロディも手放す。覚えたままだと、それが Single のとき、作成画面で鍵盤を離すたびに
+            // 演奏の終わりとして扱われ、入力の確認音がすぐ切れる。
+            MelodyPlayer.Instance.StopByOperation();
             _leavingForMelodyCreate.OnNext(Unit.Default);
             CurrentMelody = null;
             AutoKeyChangeManager.Instance.SetState(AutoKeyChangeState.None);

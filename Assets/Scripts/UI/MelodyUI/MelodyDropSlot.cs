@@ -23,7 +23,11 @@ namespace Assets.Scripts.UI
         /// <param name="eventData"></param>
         public void OnDrop(PointerEventData eventData)
         {
-            var item = eventData.pointerDrag.GetComponent<DraggableMelodyButton>();
+            // ミニマップや音量スライダーのドラッグを枠の上で離したときも呼ばれるため、メロディ以外は無視する。
+            if (!eventData.pointerDrag.TryGetComponent<DraggableMelodyButton>(out var item))
+            {
+                return;
+            }
             _builder.HandleDrop(item, _slotIndex);
         }
     }

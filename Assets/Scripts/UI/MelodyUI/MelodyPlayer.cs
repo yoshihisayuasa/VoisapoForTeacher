@@ -131,7 +131,7 @@ namespace Assets.Scripts.UI.MelodyUI
             // 再生開始時点の音源側がトークンを持つ。SoundPlayState と KeyDown はどちらも
             // 先生発（同一送信者内で順序保証）なので、この判定は両端末で一致する。
             _authority.AssumeToken(SoundPlayManager.Instance.IsSoundPlay);
-            _playbackCoroutine = StartCoroutine(RunPlayback(piano, melody));
+            _playbackCoroutine = StartCoroutine(RunPlayback(piano, melody, settings));
         }
 
         /// <summary>
@@ -273,7 +273,7 @@ namespace Assets.Scripts.UI.MelodyUI
         /// 再生コルーチンの実行状態を追跡し、弾き切った後に保留中のバトンがあれば権威を引き継ぐ。
         /// （バトン受信時に描画中だった場合、その周を最後まで弾いてから引き継ぐための入口）
         /// </summary>
-        private IEnumerator RunPlayback(PianoController piano, Melody melody)
+        private IEnumerator RunPlayback(PianoController piano, Melody melody, PlayModeSettings settings)
         {
             // 待っている間もこのコルーチンは走っている。先に立てておかないと、
             // 待機中に届いたバトンが割り込んで二重に再生を始めてしまう。
@@ -296,7 +296,7 @@ namespace Assets.Scripts.UI.MelodyUI
             // 入れ子は StartCoroutine で回さない（別コルーチンになり、StopCoroutine が
             // 外側にしか効かず内側が鳴り続ける）。IEnumerator を直接 yield して
             // このコルーチンの一部として実行し、1ハンドルで丸ごと止められるようにする。
-            yield return PlaySession(piano, melody);
+            yield return PlaySession(piano, melody, settings);
 
             // 昇格より先に閉じる。バトンを引き継ぐ再生は、この終了時刻から間隔を測る。
             _handover.EndSession(Time.time);
@@ -308,7 +308,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
         // 1回の再生セッション。開始キーの演奏可否だけ見てから戦略へ委ねる。
         // 自動転調のループは戦略（Standard）が自分のセッション内で回す。
-        private IEnumerator PlaySession(PianoController piano, Melody melody)
+        private IEnumerator PlaySession(PianoController piano, Melody melody, PlayModeSettings settings)
         {
             // ルートは再生開始を要求した時点で確定済み。ここで piano.SelectedKey を読み直すと、
             // 直前の交代待ち（RunPlayback のギャップ）の間にホバーで動いた値を拾ってしまう。
@@ -319,7 +319,7 @@ namespace Assets.Scripts.UI.MelodyUI
             }
 
             NotifyTeacherPlayStatus();
-            yield return GetStrategy(melody).Execute(piano, melody, rootKey, _currentSettings);
+            yield return GetStrategy(melody).Execute(piano, melody, rootKey, settings);
         }
 
         /// <summary>
@@ -338,7 +338,7 @@ namespace Assets.Scripts.UI.MelodyUI
             var piano = PianoController.Instance;
             _playingRoot = key;
             piano.SelectKey(key);
-            _playbackCoroutine = StartCoroutine(RunPlayback(piano, _currentMelody));
+            _playbackCoroutine = StartCoroutine(RunPlayback(piano, _currentMelody, SettingsForAuthority()));
         }
 
         /// <summary>
@@ -347,7 +347,9 @@ namespace Assets.Scripts.UI.MelodyUI
         /// </summary>
         public void ReceiveBaton(PianoNote nextKey)
         {
-            if (_currentMelody == null)
+            // すでに権限を持っているなら、新しく弾き始めたのと行き違いで届いた古いバトン。
+            // 積むと、いまの演奏が終わったあとに古いキーでもう1周鳴ってしまう。
+            if (_authority.HasToken || _currentMelody == null)
             {
                 return;
             }
@@ -361,25 +363,6 @@ namespace Assets.Scripts.UI.MelodyUI
             {
                 PromotePendingBatonIfAny();
             }
-        }
-
-        /// <summary>
-        /// バトンを持つ生徒が切断したとき、先生が権限を自己回収する（委譲が永遠に完了しない穴を塞ぐ）。
-        /// 現在のキーを起点に、バトン受信と同じ引き継ぎ経路を通す。
-        /// </summary>
-        public void ReclaimPlaybackAuthority()
-        {
-            if (_authority.HasToken || !_isPlaybackRunning)
-            {
-                return;
-            }
-
-            if (!SoundPlayManager.Instance.IsSoundPlay)
-            {
-                return;
-            }
-
-            ReceiveBaton(_playingRoot);
         }
 
         // 保留中のバトンがあればトークン保持者へ昇格し、その再開キーから再生を引き継ぐ。
@@ -396,7 +379,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
             // 旧権威（いまは描画側）もこのキーへ追従させる。
             AdvanceTo(startKey);
-            _playbackCoroutine = StartCoroutine(RunPlayback(piano, _currentMelody));
+            _playbackCoroutine = StartCoroutine(RunPlayback(piano, _currentMelody, SettingsForAuthority()));
         }
 
         private void HandleAutoKeyChangeState(AutoKeyChangeState newState)
@@ -441,7 +424,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
             // 新ルート設定・描画側への通知・再開
             AdvanceTo(transposed);
-            _playbackCoroutine = StartCoroutine(RunPlayback(piano, _currentMelody));
+            _playbackCoroutine = StartCoroutine(RunPlayback(piano, _currentMelody, SettingsForAuthority()));
         }
 
         private void Start()
@@ -491,14 +474,26 @@ namespace Assets.Scripts.UI.MelodyUI
                 .AddTo(_pianoDisposable);
 
             piano.OnAnyKeyUpAsObservable
-                .Subscribe(key =>
+                .Subscribe(_ =>
                 {
-                    var melody = MelodyManager.Instance.CurrentMelody;
-                    if (melody == null) return;
-                    GetStrategy(melody).OnKeyUp();
+                    // 選択中ではなく、鳴らしているメロディに伝える。押している間に別のメロディが選ばれると、
+                    // 選択中のほうでは Single の離鍵にならず、音が止まらなくなる。
+                    if (_currentMelody == null)
+                    {
+                        return;
+                    }
+                    GetStrategy(_currentMelody).OnKeyUp();
                 })
                 .AddTo(_pianoDisposable);
 
+        }
+
+        // 演奏の途中から始まる周（周キー・バトンの引き継ぎ・即時移調）の再生設定。
+        // 音を出すかは再生サイドのフラグではなくトークンで決める。フラグは先生のトグル操作で先に変わるため、
+        // 相手に届く前に周の境界が来ると、その1周だけ両方の端末で鳴ってしまう。
+        private PlayModeSettings SettingsForAuthority()
+        {
+            return PlayModeSettings.FromFlags(_authority.HasToken, EarphoneModeManager.Instance.EarphoneMode);
         }
 
         // 現在の再生サイド・イヤホン状態から再生設定を組み立て直す。
