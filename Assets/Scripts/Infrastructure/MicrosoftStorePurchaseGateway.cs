@@ -5,6 +5,7 @@ using System;
 using UnityEngine;
 #if ENABLE_WINMD_SUPPORT
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using Windows.Services.Store;
 #endif
 
@@ -52,7 +53,9 @@ namespace Assets.Scripts.Infrastructure
             {
                 // ストアの購入ダイアログが起動する。キャンセル・失敗も含め、
                 // 確定した状態はライセンスの再照会で受け取る。
-                await StoreContext.GetDefault().RequestPurchaseAsync(StoreIdOf(plan)).AsTask();
+                var result = await RequestPurchaseOnUIThreadAsync(StoreIdOf(plan));
+                // 通信エラーなどは例外にならず、結果の中に入って返る。
+                Debug.Log($"[Entitlement] 購入フローの結果: {result.Status} {result.ExtendedError?.Message}");
             }
             catch (Exception ex)
             {
@@ -84,6 +87,13 @@ namespace Assets.Scripts.Infrastructure
                     .GetAssociatedStoreProductsAsync(SubscriptionProductKinds)
                     .AsTask();
 
+                // 通信エラーなどは例外にならず、結果の中に入って返る。
+                if (result.ExtendedError != null)
+                {
+                    Debug.LogWarning($"[Entitlement] 価格の取得に失敗: {result.ExtendedError.Message}");
+                    return PlanPrices.Unavailable;
+                }
+
                 return new PlanPrices(
                     FormattedPriceOf(result.Products, MonthlyStoreId),
                     FormattedPriceOf(result.Products, YearlyStoreId));
@@ -105,6 +115,27 @@ namespace Assets.Scripts.Infrastructure
         }
 
 #if ENABLE_WINMD_SUPPORT
+        /// <summary>
+        /// 購入ダイアログは UI スレッドからしか開けないため、Unity のスレッドから移して呼ぶ。
+        /// UniTask ではなく Task で返すのは、待っている側の続きを Unity のスレッドへ戻すため。
+        /// </summary>
+        private static Task<StorePurchaseResult> RequestPurchaseOnUIThreadAsync(string storeId)
+        {
+            var completion = new TaskCompletionSource<StorePurchaseResult>();
+            UnityEngine.WSA.Application.InvokeOnUIThread(async () =>
+            {
+                try
+                {
+                    completion.SetResult(await StoreContext.GetDefault().RequestPurchaseAsync(storeId).AsTask());
+                }
+                catch (Exception ex)
+                {
+                    completion.SetException(ex);
+                }
+            }, false);
+            return completion.Task;
+        }
+
         /// <summary>
         /// 有効なアドオンライセンスの中から、月額／年額のうち最も遅い期限を採用する。
         /// プラン変更の直後は両方のライセンスが一時的に有効になりうるため。
