@@ -36,8 +36,17 @@ namespace Assets.Scripts.UI.Piano
             _onPointerUpSubject.OnNext(_keyUI.Note);
         }
 
+        /// <summary>
+        /// マウスを動かして鍵盤に乗ったときだけ通知する。
+        /// マウスが止まっていても、スクロールやズームで鍵盤のほうがカーソルの下に来ると呼ばれる。
+        /// それも通知すると、自動スクロールのたびに根音が選び直されてしまう。
+        /// </summary>
         public void OnPointerEnter(PointerEventData eventData)
         {
+            if (!eventData.IsPointerMoving())
+            {
+                return;
+            }
             _onPointerEnterSubject.OnNext(_keyUI.Note);
         }
 
