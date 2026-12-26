@@ -14,6 +14,7 @@ namespace Assets.Scripts.UI
         private void Start()
         {
             _messageText.text = _message;
+            _bannerRoot.SetActive(false);
 
             _observer.OnPeerVersionOutdated
                 .Subscribe(isOutdated => _bannerRoot.SetActive(isOutdated))

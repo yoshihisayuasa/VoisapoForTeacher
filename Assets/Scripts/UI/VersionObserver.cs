@@ -2,6 +2,7 @@ using Assets.Scripts.Domain.ValueObjects;
 using Photon.Pun;
 using Photon.Realtime;
 using R3;
+using System.Linq;
 using UnityEngine;
 
 namespace Assets.Scripts.UI
@@ -23,7 +24,15 @@ namespace Assets.Scripts.UI
         private AppVersion _minRequired;
 
         private readonly Subject<bool> _onPeerVersionOutdated = new();
-        public Observable<bool> OnPeerVersionOutdated => _onPeerVersionOutdated;
+
+        /// <summary>
+        /// 相手のバージョンが必要バージョン未満かどうか。購読した時点で相手がすでに居れば、すぐにその結果を流す。
+        /// 先生がスタート画面にいる間に生徒が入室すると、入室の通知はこの画面ができる前に届いて
+        /// 誰にも受け取られない。通知の履歴ではなく、ルームの今の事実から始めるため。
+        /// </summary>
+        public Observable<bool> OnPeerVersionOutdated =>
+            Observable.Defer(() => PhotonNetwork.PlayerListOthers.Select(IsOutdated).ToObservable())
+                .Concat(_onPeerVersionOutdated);
 
         private void Awake()
         {
