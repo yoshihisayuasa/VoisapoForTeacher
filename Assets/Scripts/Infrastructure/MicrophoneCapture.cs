@@ -107,11 +107,17 @@ namespace Assets.Scripts.Infrastructure
         /// <summary>
         /// 起点から現在まで（閉じていれば閉じた時点まで）を切り出す。長さが無ければ null。
         /// 起点を取ったあとにマイクを開き直したなら、その録音はもう残っていないので null。
+        /// 開いたあとにマイクが抜かれたなら、途中で切れた声や無音が混ざりうるので null。
         /// </summary>
         internal AudioClip ExtractSince(AudioClip markedBuffer, int startPosition, double startTime)
         {
             // Unity の == は破棄済みを null と同じに扱うため、参照そのもので比べる
             if (!ReferenceEquals(markedBuffer, _buffer))
+            {
+                return null;
+            }
+
+            if (IsAnyDeviceUnplugged())
             {
                 return null;
             }
@@ -135,6 +141,13 @@ namespace Assets.Scripts.Infrastructure
                 return null;
             }
             return CreateClip(start, length);
+        }
+
+        // 開いたときにつながっていたマイクが抜かれたか。新しく挿されただけなら、録音は続いているので false。
+        // 既定のマイクは名前を持たず、どれが抜かれたかを見分けられないので、1つでも消えていれば抜かれたとみなす。
+        private bool IsAnyDeviceUnplugged()
+        {
+            return _devicesAtOpen.Except(AvailableDevices).Any();
         }
 
         // 切り出す区間だけを読む。GetData は末尾を越えると先頭に戻って読み続けるので、
