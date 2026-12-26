@@ -32,7 +32,16 @@ namespace Assets.Scripts.UI
         public Observable<Unit> OnParticipantLeft => _onParticipantLeft;
 
         private readonly Subject<Unit> _onSelfDisconnected = new();
-        public Observable<Unit> OnSelfDisconnected => _onSelfDisconnected;
+
+        /// <summary>
+        /// 自分の接続が切れた。購読した時点ですでに切れていれば、すぐに1回流す。
+        /// メロディ作成画面にいる間に切れると、通知はこの画面ができる前に届いて誰にも受け取られないため。
+        /// </summary>
+        public Observable<Unit> OnSelfDisconnected =>
+            Observable.Defer(() => LessonModeHolder.IsDisconnected(PhotonNetwork.InRoom)
+                    ? Observable.Return(Unit.Default)
+                    : Observable.Empty<Unit>())
+                .Concat(_onSelfDisconnected);
 
         private void OnDestroy()
         {

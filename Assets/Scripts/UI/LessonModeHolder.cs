@@ -22,5 +22,7 @@ namespace Assets.Scripts.UI
         public static void RestrictOnlineOnly(UnavailableFeature feature) => _current.RestrictOnlineOnly(feature);
 
         public static void ShowRoomId(TMP_Text text) => _current.ShowRoomId(text);
+
+        public static bool IsDisconnected(bool inRoom) => _current.IsDisconnected(inRoom);
     }
 }

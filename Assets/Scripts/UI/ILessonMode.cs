@@ -22,5 +22,8 @@ namespace Assets.Scripts.UI
 
         /// <summary>生徒に伝えるルームIDがあれば表示する。</summary>
         void ShowRoomId(TMP_Text text);
+
+        /// <summary>ルームに入っているかどうかから、このモードで接続が切れた状態かを答える。</summary>
+        bool IsDisconnected(bool inRoom);
     }
 }

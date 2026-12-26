@@ -40,5 +40,11 @@ namespace Assets.Scripts.UI
         {
             text.text = _roomIdLabel + _roomId;
         }
+
+        // ルームができてからレッスンを始めるので、ルームにいなければ途中で切れている。
+        public bool IsDisconnected(bool inRoom)
+        {
+            return !inRoom;
+        }
     }
 }

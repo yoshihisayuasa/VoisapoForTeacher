@@ -29,5 +29,11 @@ namespace Assets.Scripts.UI
         public void ShowRoomId(TMP_Text text)
         {
         }
+
+        // もともと接続しないので、ルームにいなくても切れたことにはならない。
+        public bool IsDisconnected(bool inRoom)
+        {
+            return false;
+        }
     }
 }
