@@ -1,6 +1,7 @@
 using Assets.Scripts.Domain.Entities;
 using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.UI.MelodyUI;
+using System;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -96,33 +97,42 @@ namespace Assets.Scripts.UI
                 return;
             }
 
-            int emptyIndex = -1;
-            for (int i = targetIndex; i < _positionSlots.Count; i++)
-            {
-                if (GetItemInSlot(i) == null)
-                {
-                    emptyIndex = i;
-                    break;
-                }
-            }
-
-            if (emptyIndex < 0)
-            {
-                item.ResetToDragStart();
-                return;
-            }
-
-            for (int i = emptyIndex; i > targetIndex; i--)
-            {
-                var shiftItem = GetItemInSlot(i - 1);
-                if (shiftItem != null)
-                {
-                    shiftItem.SetSlot(_positionSlots[i], i);
-                }
-            }
+            VacateSlot(targetIndex);
 
             item.SetSlot(_positionSlots[targetIndex], targetIndex);
             MelodyManager.Instance.SaveAllMelodies();
+        }
+
+        /// <summary>
+        /// 一番近い空き枠へ向けてボタンを1つずつずらし、targetIndex の枠を空ける。
+        /// 後ろに空きがなければ前へずらす。ドラッグ中のボタンは元の枠を離れているので、空きは必ずある。
+        /// </summary>
+        private void VacateSlot(int targetIndex)
+        {
+            int emptyIndex = FindEmptySlot(targetIndex, step: 1);
+            if (emptyIndex < 0)
+            {
+                emptyIndex = FindEmptySlot(targetIndex, step: -1);
+            }
+
+            int towardTarget = Math.Sign(targetIndex - emptyIndex);
+            for (int i = emptyIndex; i != targetIndex; i += towardTarget)
+            {
+                GetItemInSlot(i + towardTarget).SetSlot(_positionSlots[i], i);
+            }
+        }
+
+        /// <summary>startIndex から step の向きに探して最初の空き枠を返す。なければ -1。</summary>
+        private int FindEmptySlot(int startIndex, int step)
+        {
+            for (int i = startIndex; i >= 0 && i < _positionSlots.Count; i += step)
+            {
+                if (GetItemInSlot(i) == null)
+                {
+                    return i;
+                }
+            }
+            return -1;
         }
 
         private DraggableMelodyButton GetItemInSlot(int slotIndex)

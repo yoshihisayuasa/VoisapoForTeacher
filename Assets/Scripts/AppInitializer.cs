@@ -16,7 +16,7 @@ public sealed class AppInitializer : MonoBehaviour
         // レッスン中は画面を触らない時間が長く続くため、自動ロック（スリープ）を止める。
         Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
-        InitializeEntitlementAsync().Forget();
+        SpawnFakeEntitlementOverlay();
     }
 
     private void OnApplicationPause(bool pauseStatus)
@@ -55,17 +55,31 @@ public sealed class AppInitializer : MonoBehaviour
 
     /// <summary>
     /// 課金状態はプレミアム機能を持つ先生ビルドだけで使うため、生徒ビルドではストアへ照会しない。
+    ///
+    /// このコンポーネントはシーンに入るたびに作り直されるため、Awake ではなくアプリの起動時に一度だけ行う。
+    /// Unity IAP はアプリ全体で1つの購入サービスを使い回す。ゲートウェイを作り直すと古いものも通知を受け続け、
+    /// 同じ取引を二重に完了させようとして、支払い済みの購入が失敗扱いになる。
     /// </summary>
-    private async UniTaskVoid InitializeEntitlementAsync()
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void InitializeEntitlement()
     {
         if (!AppMode.IsTeacher)
         {
             return;
         }
-        await EntitlementManager.Instance.InitializeAsync(PurchaseGatewayFactory.Create());
+        EntitlementManager.Instance.InitializeAsync(PurchaseGatewayFactory.Create()).Forget();
+    }
 
+    /// <summary>
+    /// 課金状態の切り替え表示はシーンと一緒に破棄されるため、シーンに入るたびに出す。
+    /// </summary>
+    private static void SpawnFakeEntitlementOverlay()
+    {
 #if DEVELOPMENT_BUILD && !UNITY_EDITOR
-        FakeEntitlementOverlay.Spawn();
+        if (AppMode.IsTeacher)
+        {
+            FakeEntitlementOverlay.Spawn();
+        }
 #endif
     }
 }

@@ -59,7 +59,7 @@ namespace Assets.Scripts.UI
                 .AddTo(this);
 
             _gateway.StopReceived
-                .Subscribe(_ => MelodyPlayer.Instance.FinishMelody())
+                .Subscribe(_ => MelodyPlayer.Instance.StopByOperation())
                 .AddTo(this);
 
             _gateway.SoundSetReceived
@@ -127,6 +127,11 @@ namespace Assets.Scripts.UI
 
             MelodyManager.Instance.MelodyChanged
                 .Subscribe(_gateway.SendMelodySelection)
+                .AddTo(this);
+
+            // 送らないと、生徒側で鳴らしている演奏がその周の終わりまで続く。
+            MelodyManager.Instance.LeavingForMelodyCreate
+                .Subscribe(_ => _gateway.SendStop())
                 .AddTo(this);
 
             BPMManager.Instance.BpmChanged

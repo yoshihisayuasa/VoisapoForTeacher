@@ -263,11 +263,6 @@ namespace Assets.Scripts.UI.Piano
             _selectionChanged.OnNext(key);
         }
 
-        public void Deselect()
-        {
-            _highlighter.Deselect();
-        }
-
         public void SetHighlight(PianoKeyRange range)
         {
             _highlighter.SetHighlight(range);

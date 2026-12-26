@@ -18,6 +18,10 @@ namespace Assets.Scripts.UI.MelodyUI
         private readonly Subject<Melody> _melodyChanged = new();
         public Observable<Melody> MelodyChanged => _melodyChanged;
 
+        private readonly Subject<Unit> _leavingForMelodyCreate = new();
+        /// <summary>演奏画面を離れてメロディ作成画面へ移るとき。相手の演奏を止めるために使う。</summary>
+        public Observable<Unit> LeavingForMelodyCreate => _leavingForMelodyCreate;
+
         private const string _jsonFileName = "savedata3";
         private const string _legacyJsonFileName = "savedata2";
 
@@ -132,6 +136,7 @@ namespace Assets.Scripts.UI.MelodyUI
         public void NavigateToMelodyCreate(string sceneName)
         {
             MelodyPlayer.Instance.StopMelodyAndReset();
+            _leavingForMelodyCreate.OnNext(Unit.Default);
             CurrentMelody = null;
             AutoKeyChangeManager.Instance.SetState(AutoKeyChangeState.None);
             EarphoneModeManager.Instance.SetMode(false);
@@ -141,6 +146,7 @@ namespace Assets.Scripts.UI.MelodyUI
         private void OnDestroy()
         {
             _melodyChanged.Dispose();
+            _leavingForMelodyCreate.Dispose();
         }
     }
 }

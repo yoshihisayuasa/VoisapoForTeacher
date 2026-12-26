@@ -19,7 +19,7 @@ namespace Assets.Scripts.UI
 
         public void Stop()
         {
-            MelodyPlayer.Instance.FinishMelody();
+            MelodyPlayer.Instance.StopByOperation();
             _network.SendStop();
         }
     }

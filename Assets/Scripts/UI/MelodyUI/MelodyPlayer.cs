@@ -146,7 +146,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
         /// <summary>
         /// 演奏として終了する。演奏済み色を保持する。
-        /// 停止ボタン・離鍵・ネットワーク停止受信から使う。
+        /// 弾き終わり・離鍵・退室から使う。停止操作とその受信は StopByOperation を使う。
         /// </summary>
         public void FinishMelody()
         {
@@ -157,6 +157,17 @@ namespace Assets.Scripts.UI.MelodyUI
                 GetStrategy(_currentMelody).OnPlaybackFinished();
             }
             StopMelodyCore(setKeyVisual: false);
+        }
+
+        /// <summary>
+        /// 停止操作で演奏を終える。追従するメロディも手放し、停止と行き違いで届いた
+        /// 周キー（RenderLoopKey）やバトン（ReceiveBaton）で演奏が再開しないようにする。
+        /// 自然に弾き終わったときは次の周キーを待つ必要があるため、FinishMelody では手放さない。
+        /// </summary>
+        public void StopByOperation()
+        {
+            FinishMelody();
+            _currentMelody = null;
         }
 
         private void StopMelodyCore(bool setKeyVisual)
@@ -453,6 +464,10 @@ namespace Assets.Scripts.UI.MelodyUI
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             SubscribeToPiano();
+
+            // メロディ作成画面のプレビューは「先生側で鳴らす」設定で再生する。残したまま演奏画面へ戻ると、
+            // 生徒側で鳴らすはずの伴奏が先生側でも鳴るため、現在の再生サイドから組み立て直す。
+            RefreshCurrentSettings();
         }
 
         private void SubscribeToPiano()
