@@ -33,25 +33,36 @@ namespace Assets.Scripts.UI
             // オフライン起動でもすぐ操作できるよう、まずキャッシュで初期化する。
             _current.Value = EntitlementCache.Load();
 
-            var result = await _gateway.FetchEntitlementAsync();
-            result.Apply(Apply, KeepCached);
+            Reflect(await _gateway.FetchEntitlementAsync());
         }
 
-        public async UniTask PurchaseAsync(SubscriptionPlan plan)
+        /// <summary>購入し、結果を課金状態へ反映する。画面で結果を知らせられるよう、結果も返す。</summary>
+        public async UniTask<EntitlementResult> PurchaseAsync(SubscriptionPlan plan)
         {
             var result = await _gateway.PurchaseAsync(plan);
-            result.Apply(Apply, KeepCached);
+            Reflect(result);
+            return result;
         }
 
-        public async UniTask RestoreAsync()
+        /// <summary>購入を復元し、結果を課金状態へ反映する。画面で結果を知らせられるよう、結果も返す。</summary>
+        public async UniTask<EntitlementResult> RestoreAsync()
         {
             var result = await _gateway.RestoreAsync();
-            result.Apply(Apply, KeepCached);
+            Reflect(result);
+            return result;
         }
 
         public UniTask<PlanPrices> GetPlanPricesAsync()
         {
             return _gateway.GetPlanPricesAsync();
+        }
+
+        private void Reflect(EntitlementResult result)
+        {
+            result.Apply(
+                onFetched: Apply,
+                onUnavailable: KeepCached,
+                onDismissed: () => { });
         }
 
         private void Apply(Entitlement entitlement)

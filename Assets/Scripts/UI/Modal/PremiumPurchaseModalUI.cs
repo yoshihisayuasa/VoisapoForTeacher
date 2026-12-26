@@ -1,3 +1,4 @@
+using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.Domain.ValueObjects;
 using Cysharp.Threading.Tasks;
 using TMPro;
@@ -20,6 +21,19 @@ namespace Assets.Scripts.UI.Modal
 
         // 開いているかを見分けるため、開くたびに同じ ID を付ける。
         private const string ModalId = "PremiumPurchase";
+
+        // 支払いが済んだあとの確認だけに失敗したときにも出るため、買い直しではなく復元へ案内する。
+        private static readonly LocalizedMessage PurchaseFailedBody = new(
+            japanese: "購入を確認できませんでした。インターネット接続を確認してください。\nお支払いが済んでいる場合は、「Restore Purchase」を押してください。",
+            english: "We couldn't confirm your purchase. Please check your internet connection.\nIf you have already paid, please press \"Restore Purchase\".");
+
+        private static readonly LocalizedMessage RestoreFailedBody = new(
+            japanese: "購入を復元できませんでした。インターネット接続を確認して、もう一度お試しください。",
+            english: "We couldn't restore your purchase. Please check your internet connection and try again.");
+
+        private static readonly LocalizedMessage NothingToRestoreBody = new(
+            japanese: "復元できる購入がありませんでした。",
+            english: "There are no purchases to restore.");
 
         [SerializeField] private TMP_Text _monthlyPriceText;
         [SerializeField] private TMP_Text _yearlyPriceText;
@@ -67,19 +81,19 @@ namespace Assets.Scripts.UI.Modal
         private async UniTaskVoid PurchaseAsync(SubscriptionPlan plan)
         {
             SetBusy(true);
-            await EntitlementManager.Instance.PurchaseAsync(plan)
+            var result = await EntitlementManager.Instance.PurchaseAsync(plan)
                 .AttachExternalCancellation(destroyCancellationToken);
             SetBusy(false);
-            CloseWhenPremium();
+            ShowOutcome(result, whenNotPremium: PurchaseFailedBody, whenUnavailable: PurchaseFailedBody);
         }
 
         private async UniTaskVoid RestoreAsync()
         {
             SetBusy(true);
-            await EntitlementManager.Instance.RestoreAsync()
+            var result = await EntitlementManager.Instance.RestoreAsync()
                 .AttachExternalCancellation(destroyCancellationToken);
             SetBusy(false);
-            CloseWhenPremium();
+            ShowOutcome(result, whenNotPremium: NothingToRestoreBody, whenUnavailable: RestoreFailedBody);
         }
 
         /// <summary>ストアのダイアログ中に購入・復元を重ねて起動させない。</summary>
@@ -90,12 +104,18 @@ namespace Assets.Scripts.UI.Modal
             _restoreButton.interactable = !busy;
         }
 
-        /// <summary>購読が有効になったときだけ閉じる。失敗やキャンセルなら案内を出したままにする。</summary>
-        private void CloseWhenPremium()
+        /// <summary>
+        /// 購読が有効になったら閉じる。ならなかったら購入案内を残したまま、理由を知らせる。
+        /// 利用者が自分で取りやめたときは、何も出さない。
+        /// </summary>
+        private void ShowOutcome(EntitlementResult result, LocalizedMessage whenNotPremium, LocalizedMessage whenUnavailable)
         {
-            EntitlementManager.Instance.Current.CurrentValue.Describe(
-                onFree: () => { },
-                onPremium: _ => Close());
+            result.Apply(
+                onFetched: entitlement => entitlement.Describe(
+                    onFree: () => ConfirmModalUI.Show(whenNotPremium.ForCurrentLanguage()),
+                    onPremium: _ => Close()),
+                onUnavailable: () => ConfirmModalUI.Show(whenUnavailable.ForCurrentLanguage()),
+                onDismissed: () => { });
         }
 
         private void Close()

@@ -27,7 +27,7 @@ namespace Assets.Scripts.Infrastructure
 
         private UniTaskCompletionSource _productsFetch;
         private UniTaskCompletionSource<EntitlementResult> _purchasesFetch;
-        private UniTaskCompletionSource<bool> _purchase;
+        private UniTaskCompletionSource<EntitlementResult> _purchase;
 
         public MacAppStorePurchaseGateway()
         {
@@ -61,12 +61,7 @@ namespace Assets.Scripts.Infrastructure
             {
                 return EntitlementResult.Unavailable;
             }
-            if (!await PurchaseProductAsync(ProductIdOf(plan)))
-            {
-                return EntitlementResult.Unavailable;
-            }
-            // 購入した取引を含めて、ストアの購読状態を取り直す。
-            return await FetchPurchasesAsync();
+            return await PurchaseProductAsync(ProductIdOf(plan));
         }
 
         /// <summary>
@@ -256,20 +251,35 @@ namespace Assets.Scripts.Infrastructure
 
         // ── 購入・復元 ──────────────────────────────────────────────
 
-        private UniTask<bool> PurchaseProductAsync(string productId)
+        private UniTask<EntitlementResult> PurchaseProductAsync(string productId)
         {
             // 商品が見つからないと PurchaseProduct の中から失敗が同期的に返るため、ローカルで持つ。
-            var purchase = new UniTaskCompletionSource<bool>();
+            var purchase = new UniTaskCompletionSource<EntitlementResult>();
             _purchase = purchase;
             _store.PurchaseProduct(productId);
             return purchase.Task;
         }
 
-        private void CompletePurchase(bool succeeded)
+        private void CompletePurchase(EntitlementResult result)
         {
             var purchase = _purchase;
             _purchase = null;
-            purchase?.TrySetResult(succeeded);
+            purchase?.TrySetResult(result);
+        }
+
+        /// <summary>
+        /// 購入した取引を含めて、ストアの購読状態を取り直してから購入を終える。
+        /// 購入中でなければ（自動更新などの取引が届いたとき）何もしない。
+        /// </summary>
+        private async UniTaskVoid CompletePurchaseWithLatestAsync()
+        {
+            var purchase = _purchase;
+            _purchase = null;
+            if (purchase == null)
+            {
+                return;
+            }
+            purchase.TrySetResult(await FetchPurchasesAsync());
         }
 
         private UniTask<bool> RestoreTransactionsAsync()
@@ -345,26 +355,28 @@ namespace Assets.Scripts.Infrastructure
             if (order is FailedOrder failed)
             {
                 Debug.LogWarning($"[Entitlement] 購入の完了処理に失敗: {failed.FailureReason} {failed.Details}");
-                CompletePurchase(false);
+                CompletePurchase(EntitlementResult.Unavailable);
                 return;
             }
-            CompletePurchase(true);
+            CompletePurchaseWithLatestAsync().Forget();
         }
 
         private void OnPurchaseFailed(FailedOrder order)
         {
             Debug.LogWarning($"[Entitlement] 購入に失敗: {order.FailureReason} {order.Details}");
-            CompletePurchase(false);
+            CompletePurchase(order.FailureReason == PurchaseFailureReason.UserCancelled
+                ? EntitlementResult.Dismissed
+                : EntitlementResult.Unavailable);
         }
 
         /// <summary>
         /// 保護者の承認待ち（ファミリー共有の「承認と購入のリクエスト」）。承認されると OnPurchasePending から届く。
-        /// それまで購入画面を待たせないよう、いったん失敗として返す。
+        /// それまで購入画面を待たせないよう、いったん取りやめと同じ扱いで返す。
         /// </summary>
         private void OnPurchaseDeferred(DeferredOrder order)
         {
             Debug.Log("[Entitlement] 購入が承認待ちになりました");
-            CompletePurchase(false);
+            CompletePurchase(EntitlementResult.Dismissed);
         }
     }
 }

@@ -51,17 +51,26 @@ namespace Assets.Scripts.Infrastructure
 #if ENABLE_WINMD_SUPPORT
             try
             {
-                // ストアの購入ダイアログが起動する。キャンセル・失敗も含め、
-                // 確定した状態はライセンスの再照会で受け取る。
+                // ストアの購入ダイアログが起動する。
                 var result = await RequestPurchaseOnUIThreadAsync(StoreIdOf(plan));
                 // 通信エラーなどは例外にならず、結果の中に入って返る。
                 Debug.Log($"[Entitlement] 購入フローの結果: {result.Status} {result.ExtendedError?.Message}");
+                switch (result.Status)
+                {
+                    // 利用者がダイアログを閉じた。
+                    case StorePurchaseStatus.NotPurchased:
+                        return EntitlementResult.Dismissed;
+                    case StorePurchaseStatus.NetworkError:
+                    case StorePurchaseStatus.ServerError:
+                        return EntitlementResult.Unavailable;
+                }
             }
             catch (Exception ex)
             {
                 Debug.LogWarning($"[Entitlement] 購入フローに失敗: {ex.Message}");
                 return EntitlementResult.Unavailable;
             }
+            // 購入できた（またはすでに購入済み）。確定した状態はライセンスの再照会で受け取る。
             return await FetchEntitlementAsync();
 #else
             await UniTask.CompletedTask;
