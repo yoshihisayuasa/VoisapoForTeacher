@@ -66,6 +66,7 @@ namespace Assets.Scripts.UI
 
         /// <summary>
         /// 録音に使うマイクを選ぶ。null なら既定のマイク（OS で既定にしているマイク）。
+        /// 録音が有効なら、選んだマイクを開いてそのまま続ける。開けなければ録音は無効になる。
         /// このコンポーネントは画面を移るたびに作り直されるため、選んだマイクは端末に覚えさせる。
         /// </summary>
         public void SelectDevice(string deviceName)
@@ -75,12 +76,12 @@ namespace Assets.Scripts.UI
             {
                 return;
             }
-            // 開きっぱなしのマイクは切り替え前のデバイスを掴んでいるため、閉じて録音から降ろす。
+            // 開きっぱなしのマイクは切り替え前のデバイスを掴んでいるため、閉じて差し替える。
             // 前のマイクのバッファはもう使わないので破棄する。歌い終わりを待っているフレーズは切り出せずに捨てられるが、
             // マイクの切り替えは弾いている最中には行わないので問題ない。
             EndPhrase();
             ReplaceCapture(deviceName);
-            _state.Value = RecordingState.Disabled;
+            _state.Value = _state.Value.ChangeMic(openMic: OpenCapture);
         }
 
         private void ReplaceCapture(string deviceName)
@@ -107,6 +108,11 @@ namespace Assets.Scripts.UI
         private bool OpenMic()
         {
             ReplaceCapture(RecordingDevicePreference.Recall());
+            return OpenCapture();
+        }
+
+        private bool OpenCapture()
+        {
             if (_capture.Open())
             {
                 return true;

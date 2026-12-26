@@ -52,7 +52,7 @@ namespace Assets.Scripts.UI
                 _recordingDeviceDropdown.options.Add(new TMP_Dropdown.OptionData(device));
             }
 
-            // 開いただけでは録音のマイクを変えない（変えると録音がオフになる）。今使っているマイクを表示するだけ。
+            // 開いただけでは録音のマイクを変えない（変えると録っている途中のフレーズが捨てられる）。今使っているマイクを表示するだけ。
             // 既定のマイクは -1 なので、1 を足すと先頭の「既定のマイク」になる。
             _recordingDeviceDropdown.SetValueWithoutNotify(PhraseRecorder.Instance.IndexOfDeviceIn(_recordingDevices) + 1);
             _recordingDeviceDropdown.RefreshShownValue();
