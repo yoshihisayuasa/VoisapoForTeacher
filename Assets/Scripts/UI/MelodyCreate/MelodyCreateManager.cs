@@ -28,7 +28,6 @@ namespace Assets.Scripts.UI.MelodyCreate
         private readonly Subject<Unit> _draftChanged = new();
         public Observable<Unit> DraftChanged => _draftChanged;
 
-        public bool IsChordComplete => _draft.IsChordComplete;
         public bool CanPreview => _draft.CanPreview;
         public bool HasAnyInput => _draft.HasAnyInput;
         public bool CanExtend => _draft.CanExtend;

@@ -32,10 +32,5 @@ namespace Assets.Scripts.UI.MelodyCreate
             var settings = PlayModeSettings.FromFlags(isTeacherSide: true, earphoneOn: false);
             MelodyPlayer.Instance.PlayMelody(melody, settings);
         }
-
-        public void Stop()
-        {
-            MelodyPlayer.Instance.StopMelodyAndReset();
-        }
     }
 }
