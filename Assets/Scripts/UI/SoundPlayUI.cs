@@ -20,6 +20,8 @@ namespace Assets.Scripts.UI
         [SerializeField] private Toggle _toggle;
         [SerializeField, FormerlySerializedAs("_image")] private Graphic _graphic;
 
+        // Shift で先生側にしている間か。トグルのクリックでオンにしたときは含めない。
+        private bool _isShiftMomentary;
 
         private void Start()
         {
@@ -77,10 +79,21 @@ namespace Assets.Scripts.UI
                 : AppColors.Disabled;
         }
 
+        // 離したかどうかは、離した瞬間ではなく「もう押されていないか」で見る。
+        // 押したフレームの中で離したときや、押したまま別のウィンドウへ移ったときは、
+        // 離した瞬間を拾えず、先生側がオンのまま残ってしまう。
         private void Update()
         {
-            if (IsShiftPressedThisFrame())       RequestState(true);
-            else if (IsShiftReleasedThisFrame()) RequestState(false);
+            if (IsShiftPressedThisFrame())
+            {
+                _isShiftMomentary = true;
+                RequestState(true);
+            }
+            else if (_isShiftMomentary && !IsShiftHeld())
+            {
+                _isShiftMomentary = false;
+                RequestState(false);
+            }
         }
 
         private static bool IsShiftHeld()
@@ -93,12 +106,6 @@ namespace Assets.Scripts.UI
         {
             var kb = Keyboard.current;
             return kb != null && (kb.leftShiftKey.wasPressedThisFrame || kb.rightShiftKey.wasPressedThisFrame);
-        }
-
-        private static bool IsShiftReleasedThisFrame()
-        {
-            var kb = Keyboard.current;
-            return kb != null && (kb.leftShiftKey.wasReleasedThisFrame || kb.rightShiftKey.wasReleasedThisFrame);
         }
     }
 }
