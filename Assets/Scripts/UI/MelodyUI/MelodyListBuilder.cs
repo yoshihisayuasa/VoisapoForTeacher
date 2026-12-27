@@ -1,6 +1,7 @@
 using Assets.Scripts.Domain.Entities;
 using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.UI.MelodyUI;
+using Assets.Scripts.UI.Modal;
 using System;
 using System.Collections.Generic;
 using TMPro;
@@ -14,6 +15,10 @@ namespace Assets.Scripts.UI
     /// </summary>
     public sealed class MelodyListBuilder : MonoBehaviour
     {
+        private static readonly LocalizedMessage LoadFailedBody = new(
+            japanese: "メロディを読み込めませんでした。Voisapoを再起動してください。",
+            english: "Could not load your melodies. Please restart Voisapo.");
+
         [SerializeField] private Button _buttonPrefab;
         [SerializeField] private List<Transform> _positionSlots;
         [SerializeField] private MelodyTrashDropZone _trashDropZone;
@@ -28,8 +33,21 @@ namespace Assets.Scripts.UI
             yield return null;
 
             EnsureSlotComponents();
+            MelodyManager.Instance.GateLoaded(
+                onLoaded: BuildAndSelectDefault,
+                onFailed: ShowLoadFailed);
+        }
+
+        private void BuildAndSelectDefault()
+        {
             Build();
             MelodyManager.Instance.ResetToDefault();
+        }
+
+        // 閉じられるようにすると、空の一覧に新しいメロディを足して保存でき、元の自作メロディが上書きされて消える。
+        private void ShowLoadFailed()
+        {
+            ConfirmModalUI.ShowUnclosable(LoadFailedBody.ForCurrentLanguage());
         }
 
         public void Build()

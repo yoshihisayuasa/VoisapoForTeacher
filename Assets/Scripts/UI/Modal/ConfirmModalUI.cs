@@ -50,18 +50,26 @@ namespace Assets.Scripts.UI.Modal
         /// </summary>
         public static void Show(string body, Action onConfirm = null, Action onCancel = null)
         {
-            ShowAsync(body, onConfirm, onCancel).Forget();
+            ShowAsync(modal => modal.Setup(body, onConfirm, onCancel)).Forget();
+        }
+
+        /// <summary>
+        /// ボタンのないモーダルを表示する。閉じる手段がないので、アプリを再起動するまで先へ進めない。
+        /// </summary>
+        public static void ShowUnclosable(string body)
+        {
+            ShowAsync(modal => modal.SetupWithoutButtons(body)).Forget();
         }
 
         // 遷移アニメーション中に Push すると ModalContainer が例外を投げるため、空くまで待つ。
-        private static async UniTaskVoid ShowAsync(string body, Action onConfirm, Action onCancel)
+        private static async UniTaskVoid ShowAsync(Action<ConfirmModalUI> setup)
         {
             var container = ModalContainer.Find(ContainerName);
             await UniTask.WaitWhile(() => container.IsInTransition);
 
             await container.Push(ResourcePath, true, onLoad: x =>
             {
-                x.modal.GetComponentInChildren<ConfirmModalUI>().Setup(body, onConfirm, onCancel);
+                setup(x.modal.GetComponentInChildren<ConfirmModalUI>());
             });
         }
 
@@ -75,6 +83,20 @@ namespace Assets.Scripts.UI.Modal
             _onCancel = onCancel;
 
             _cancelButton.gameObject.SetActive(onCancel != null);
+        }
+
+        /// <summary>
+        /// 本文だけを表示する。ボタンの分の高さを詰め、本文の上下の余白を揃える。
+        /// </summary>
+        private void SetupWithoutButtons(string body)
+        {
+            _bodyText.text = body;
+
+            _okButton.gameObject.SetActive(false);
+            _cancelButton.gameObject.SetActive(false);
+
+            float topMargin = -_bodyRect.anchoredPosition.y;
+            _baseWindowSize.y = _baseBodySize.y + topMargin * 2f;
         }
 
         /// <summary>

@@ -18,8 +18,33 @@ namespace Assets.Scripts.Infrastructure
         /// 新フォーマットは fileName、旧フォーマットは legacyFileName に保存されている前提。
         /// 旧フォーマットしか無ければ新フォーマットへ移行して書き出す。
         /// 新フォーマットが壊れていて1件も読めなければ、無かったものとして作り直す。
+        /// ほかのソフトがつかんでいるなどでファイルを開けなければ、作り直さずに空を返す。
+        /// 中身は無事かもしれず、作り直すと自作メロディを上書きしてしまうため。
         /// </summary>
         public static List<SavedMelody> LoadFromJsonResource(string fileName, string legacyFileName)
+        {
+            try
+            {
+                return LoadOrCreate(fileName, legacyFileName);
+            }
+            catch (Exception ex)
+            {
+                Debug.LogError($"メロディの読み込みエラー: {ex.Message}");
+                return new List<SavedMelody>();
+            }
+        }
+
+        /// <summary>
+        /// 全メロディを保存する。並べ替え（位置の変更）もこれで保存する。
+        /// </summary>
+        public static void SaveAllMelodies(string fileName, IReadOnlyList<SavedMelody> entries)
+        {
+            Save(GetPersistentPath(fileName), SerializeNew(entries));
+        }
+
+        // ── プライベートヘルパー ──────────────────────────────────────
+
+        private static List<SavedMelody> LoadOrCreate(string fileName, string legacyFileName)
         {
             string path = GetPersistentPath(fileName);
             Debug.Log($"Persistent Path: {path}");
@@ -60,16 +85,6 @@ namespace Assets.Scripts.Infrastructure
             Save(path, seed.text);
             return MelodyJsonConverter.ToSavedMelodies(seed.text, "シードJSON");
         }
-
-        /// <summary>
-        /// 全メロディを保存する。並べ替え（位置の変更）もこれで保存する。
-        /// </summary>
-        public static void SaveAllMelodies(string fileName, IReadOnlyList<SavedMelody> entries)
-        {
-            Save(GetPersistentPath(fileName), SerializeNew(entries));
-        }
-
-        // ── プライベートヘルパー ──────────────────────────────────────
 
         /// <summary>
         /// ファイルへ保存する。ディスクの空き不足などで失敗しても、ログを残して続ける。

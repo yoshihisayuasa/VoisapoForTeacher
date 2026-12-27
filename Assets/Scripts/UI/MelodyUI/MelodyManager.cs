@@ -60,6 +60,20 @@ namespace Assets.Scripts.UI.MelodyUI
         public bool ContainsMelodyWithName(string name) => _melodies.Exists(e => e.Melody.Name == name);
 
         /// <summary>
+        /// メロディを読み込めていれば onLoaded、読み込めていなければ onFailed を呼ぶ。
+        /// 削除できない組み込みメロディがあるため、読み込めていれば一覧が空になることはない。
+        /// </summary>
+        public void GateLoaded(Action onLoaded, Action onFailed)
+        {
+            if (_melodies.Count > 0)
+            {
+                onLoaded();
+                return;
+            }
+            onFailed();
+        }
+
+        /// <summary>
         /// メロディをもう1つ増やせるなら onAllowed、一覧がいっぱいなら onFull を呼ぶ。
         /// </summary>
         public void GateAdd(Action onAllowed, Action onFull)
@@ -100,11 +114,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
         public void ResetToDefault()
         {
-            var melody = FindDefaultMelody();
-            if (melody != null)
-            {
-                SetCurrentMelody(melody);
-            }
+            SetCurrentMelody(FindDefaultMelody());
         }
 
         public void RemoveMelody(SavedMelody entry)
