@@ -1,6 +1,5 @@
 using Assets.Scripts.Domain.ValueObjects;
 using Assets.Scripts.Infrastructure;
-using System;
 using UnityEditor;
 using UnityEngine;
 
@@ -45,8 +44,7 @@ namespace Assets.Scripts.Editor
             {
                 // 音源ファイルは音名表記（C#2.ogg）で置く。
                 var fileName = new PianoNote(note).DisplayText;
-                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{relativeFolderPath}/{fileName}{".ogg"}")
-                        ?? LoadClip(relativeFolderPath, fileName, ".oga");
+                var clip = AssetDatabase.LoadAssetAtPath<AudioClip>($"{relativeFolderPath}/{fileName}.ogg");
 
                 if (clip == null)
                 {
@@ -70,11 +68,6 @@ namespace Assets.Scripts.Editor
                 ? $"{index}個のエントリを登録しました。"
                 : $"{index}個中{missing}個の音源が見つかりませんでした。";
             EditorUtility.DisplayDialog("完了", msg, "OK");
-        }
-
-        private static AudioClip LoadClip(string relativeFolderPath, string fileName, string v)
-        {
-            throw new NotImplementedException();
         }
     }
 }
