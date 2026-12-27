@@ -12,6 +12,8 @@ namespace Assets.Scripts.UI.Piano
     /// </summary>
     public sealed class PianoKeyboardInput : MonoBehaviour
     {
+        private bool _isHolding;
+
         private void Awake()
         {
             if (!AppMode.IsTeacher)
@@ -35,8 +37,18 @@ namespace Assets.Scripts.UI.Piano
             var selected = piano.SelectedKey;
             if (selected == null) return;
 
-            if (kb.dKey.wasPressedThisFrame || kb.kKey.wasPressedThisFrame) piano.PressKey(selected);
-            if (kb.dKey.wasReleasedThisFrame || kb.kKey.wasReleasedThisFrame) piano.ReleaseKey(selected);
+            // 離したかどうかは、離した瞬間ではなく「もう押されていないか」で見る。
+            // 押したまま別のウィンドウへ移ったときは、離した瞬間を拾えず、押しっぱなしの扱いになってしまう。
+            if (kb.dKey.wasPressedThisFrame || kb.kKey.wasPressedThisFrame)
+            {
+                _isHolding = true;
+                piano.PressKey(selected);
+            }
+            else if (_isHolding && !kb.dKey.isPressed && !kb.kKey.isPressed)
+            {
+                _isHolding = false;
+                piano.ReleaseKey(selected);
+            }
         }
     }
 }
