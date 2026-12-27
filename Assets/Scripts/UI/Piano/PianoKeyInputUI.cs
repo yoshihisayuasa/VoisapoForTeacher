@@ -9,7 +9,7 @@ namespace Assets.Scripts.UI.Piano
     /// 鍵盤クリック・ホバーの入力検知（UI層）。先生・生徒どちらのビルドにも存在する。
     /// 検知結果の使われ方はビルドで異なる（PianoController参照）。
     /// </summary>
-    public sealed class PianoKeyInputUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler
+    public sealed class PianoKeyInputUI : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerEnterHandler, IDragHandler
     {
         private readonly Subject<PianoNote> _onClickKeySubject = new();
         private readonly Subject<PianoNote> _onPointerUpSubject = new();
@@ -34,6 +34,15 @@ namespace Assets.Scripts.UI.Piano
         public void OnPointerUp(PointerEventData eventData)
         {
             _onPointerUpSubject.OnNext(_keyUI.Note);
+        }
+
+        /// <summary>
+        /// 何もしないが、消さないこと。ドラッグの相手を鍵盤自身にするために受け取る。
+        /// 受け取らないと親の ScrollRect がドラッグの相手になり、押したまま少し動かしただけで、
+        /// まだ離していないのに OnPointerUp が呼ばれて音が止まる。
+        /// </summary>
+        public void OnDrag(PointerEventData eventData)
+        {
         }
 
         /// <summary>
