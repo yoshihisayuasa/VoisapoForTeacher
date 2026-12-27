@@ -15,6 +15,7 @@ namespace Assets.Scripts.Infrastructure
     public sealed class MicrophoneCapture
     {
         private readonly string _deviceName;
+        private readonly IMicrophonePermission _permission;
 
         private AudioClip _buffer;
 
@@ -25,13 +26,17 @@ namespace Assets.Scripts.Infrastructure
         // 開く前は起点が作られないので呼ばれない。
         private System.Func<int> _endPosition;
 
-        public MicrophoneCapture(string deviceName)
+        public MicrophoneCapture(string deviceName, IMicrophonePermission permission)
         {
             _deviceName = deviceName;
+            _permission = permission;
         }
 
         /// <summary>選べるマイクの名前。</summary>
         public static string[] AvailableDevices => Microphone.devices;
+
+        /// <summary>マイクの使用を許可するか、ユーザーがまだ答えていないか。</summary>
+        public bool IsAwaitingPermission => _permission.IsUndetermined;
 
         /// <summary>同じマイクを指しているか。</summary>
         public bool IsSameDevice(string deviceName)
@@ -56,7 +61,7 @@ namespace Assets.Scripts.Infrastructure
         }
 
         /// <summary>
-        /// マイクを開く。開けなければ false。
+        /// マイクを開く。開けないか、使用を拒否されていれば false。
         /// 開くたびに新しいバッファが作られるので、前のバッファは破棄する（AudioClip は GC で消えない）。
         /// 前のバッファで取った起点は、開き直したあとは切り出せない（null になる）ので、破棄しても問題ない。
         /// </summary>
@@ -64,16 +69,26 @@ namespace Assets.Scripts.Infrastructure
         {
             Object.Destroy(_buffer);
             _devicesAtOpen = AvailableDevices;
+            _buffer = StartMicrophone();
+            _endPosition = () => Microphone.GetPosition(_deviceName);
+            return _buffer != null;
+        }
+
+        // 開けなければ null。macOS では拒否されていても開けてしまい、無音が録れるため、先に許可を確かめる。
+        private AudioClip StartMicrophone()
+        {
+            if (_permission.IsDenied)
+            {
+                return null;
+            }
             try
             {
-                _buffer = Microphone.Start(_deviceName, true, RecordingRules.MaxPhraseSec, RecordingRules.SampleRate);
+                return Microphone.Start(_deviceName, true, RecordingRules.MaxPhraseSec, RecordingRules.SampleRate);
             }
             catch (System.Exception)
             {
-                _buffer = null;
+                return null;
             }
-            _endPosition = () => Microphone.GetPosition(_deviceName);
-            return _buffer != null;
         }
 
         /// <summary>

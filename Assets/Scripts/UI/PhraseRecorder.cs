@@ -14,6 +14,7 @@ namespace Assets.Scripts.UI
 
         [SerializeField] private AudioSource _playbackSource;
 
+        private IMicrophonePermission _micPermission;
         private MicrophoneCapture _capture;
 
         // 弾き途中のフレーズの起点（そのとき弾いているフレーズも一緒に持つ）。
@@ -87,7 +88,7 @@ namespace Assets.Scripts.UI
         private void ReplaceCapture(string deviceName)
         {
             _capture.Release();
-            _capture = new MicrophoneCapture(deviceName);
+            _capture = new MicrophoneCapture(deviceName, _micPermission);
         }
 
         public void ToggleRecording()
@@ -115,17 +116,32 @@ namespace Assets.Scripts.UI
         {
             if (_capture.Open())
             {
+                StartCoroutine(ReopenAfterPermissionAnswered());
                 return true;
             }
             _onMicAccessFailed.OnNext(Unit.Default);
             return false;
         }
 
+        // 初めてマイクを開くと、OS が使用の許可を尋ねる（macOS）。答える前に開いたマイクは無音のままのことがあるため、
+        // 答えを待って開き直す。拒否されたなら開けないので、録音は無効に戻り、案内が出る。
+        // 待っている間に録音が無効にされていれば、ChangeMic は何もしない。
+        private IEnumerator ReopenAfterPermissionAnswered()
+        {
+            if (!_capture.IsAwaitingPermission)
+            {
+                yield break;
+            }
+            yield return new WaitWhile(() => _capture.IsAwaitingPermission);
+            _state.Value = _state.Value.ChangeMic(openMic: OpenMic);
+        }
+
         private void Awake()
         {
             // 重複で破棄されるときも OnDestroy で片付けるため、判定より先に作る
             _playback = new PhrasePlayback(this, _playbackSource, _recordedPhrase, _capturingCount);
-            _capture = new MicrophoneCapture(RecordingDevicePreference.Recall());
+            _micPermission = MicrophonePermissionFactory.Create();
+            _capture = new MicrophoneCapture(RecordingDevicePreference.Recall(), _micPermission);
             if (Instance != null && Instance != this)
             {
                 Destroy(gameObject);
