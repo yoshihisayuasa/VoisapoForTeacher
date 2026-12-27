@@ -248,13 +248,15 @@ namespace Assets.Scripts.UI.MelodyUI
 
         bool IMelodyPlaybackContext.HasPendingBaton => _authority.HasPendingBaton;
 
-        // 「先生側で鳴っているか」は端末ごとに視点が異なる。先生は自分が音源側なら true、
-        // 生徒は状態が反転同期されるため自分が音源側でない（false）ときが先生側再生。
+        // 「先生側で鳴っているか」は端末ごとに視点が異なる。トークンは再生中どちらか一方だけが持つので、
+        // 先生は自分が持っていれば true、生徒は自分が持っていなければ true になる。
+        // SoundPlayManager のフラグは見ない。先生のトグルは鍵盤を離すとオフに戻るため、
+        // 交代待ちの間に離すと、先生側で鳴るのに「先生側ではない」と通知してしまう。
         // ループ再生中に音源側が切り替わっても表示へ追従できるよう、周ごとに現在状態を通知する。
         private void NotifyTeacherPlayStatus()
         {
-            bool isSoundPlay = SoundPlayManager.Instance.IsSoundPlay;
-            bool isTeacherSidePlaying = AppMode.IsTeacher ? isSoundPlay : !isSoundPlay;
+            bool hasToken = _authority.HasToken;
+            bool isTeacherSidePlaying = AppMode.IsTeacher ? hasToken : !hasToken;
             _onTeacherPlayStatus.OnNext(isTeacherSidePlaying);
         }
 
