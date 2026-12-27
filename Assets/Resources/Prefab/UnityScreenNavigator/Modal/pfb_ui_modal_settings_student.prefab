@@ -370,7 +370,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: https://voisapo.hatenablog.com/entry/2022/10/09/223243
+          m_StringArgument: https://voisapo.com/privacy
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!114 &1769329451175583396
@@ -1229,7 +1229,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: https://voisapo.hatenablog.com/entry/2022/10/09/223243
+          m_StringArgument: https://voisapo.com/policy
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!114 &4511782262249973417
