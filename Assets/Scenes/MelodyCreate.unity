@@ -495,7 +495,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.EventSystems.EventSystem
   m_FirstSelected: {fileID: 0}
-  m_sendNavigationEvents: 1
+  m_sendNavigationEvents: 0
   m_DragThreshold: 10
 --- !u!4 &249054439
 Transform:
@@ -548,7 +548,6 @@ MonoBehaviour:
   _extendButton: {fileID: 876391472}
   _deleteButton: {fileID: 1266932117}
   _clearButton: {fileID: 1525362551}
-  _templateSelector: {fileID: 872640013}
 --- !u!224 &333720995
 RectTransform:
   m_ObjectHideFlags: 0
