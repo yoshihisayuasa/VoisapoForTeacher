@@ -184,8 +184,10 @@ namespace Assets.Scripts.Infrastructure
 
         private static string FormattedPriceOf(IReadOnlyDictionary<string, StoreProduct> products, string storeId)
         {
+            // FormattedPrice は購入時の価格で、無料体験の対象者には体験中の価格が返る可能性がある。
+            // 画面に出すのは毎月・毎年請求される価格なので、定期請求の価格を読む。
             return products.TryGetValue(storeId, out var product)
-                ? product.Price.FormattedPrice
+                ? product.Price.FormattedRecurrencePrice
                 : null;
         }
 #endif
