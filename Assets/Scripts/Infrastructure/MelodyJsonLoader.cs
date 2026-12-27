@@ -45,7 +45,7 @@ namespace Assets.Scripts.Infrastructure
                 Debug.Log("旧フォーマットを検出。自動マイグレーションを実行します。");
                 var legacy = LegacyMelodyMigration.Parse(File.ReadAllText(legacyPath));
                 var migrated = MergeLegacyWithSeed(legacy, fileName);
-                WriteSafely(path, SerializeNew(migrated));
+                Save(path, SerializeNew(migrated));
                 Debug.Log($"マイグレーション完了: {migrated.Count} 曲");
                 return migrated;
             }
@@ -57,7 +57,7 @@ namespace Assets.Scripts.Infrastructure
                 Debug.LogError($"シードJSONのロードに失敗: {fileName}");
                 return new List<SavedMelody>();
             }
-            WriteSafely(path, seed.text);
+            Save(path, seed.text);
             return MelodyJsonConverter.ToSavedMelodies(seed.text, "シードJSON");
         }
 
@@ -66,10 +66,20 @@ namespace Assets.Scripts.Infrastructure
         /// </summary>
         public static void SaveAllMelodies(string fileName, IReadOnlyList<SavedMelody> entries)
         {
+            Save(GetPersistentPath(fileName), SerializeNew(entries));
+        }
+
+        // ── プライベートヘルパー ──────────────────────────────────────
+
+        /// <summary>
+        /// ファイルへ保存する。ディスクの空き不足などで失敗しても、ログを残して続ける。
+        /// 読み込みの途中（初回起動・移行）で止めると、メロディが1つも使えなくなるため。
+        /// </summary>
+        private static void Save(string path, string text)
+        {
             try
             {
-                string path = GetPersistentPath(fileName);
-                WriteSafely(path, SerializeNew(entries));
+                WriteSafely(path, text);
                 Debug.Log($"メロディを保存しました: {path}");
             }
             catch (Exception ex)
@@ -77,8 +87,6 @@ namespace Assets.Scripts.Infrastructure
                 Debug.LogError($"JSON保存エラー: {ex.Message}");
             }
         }
-
-        // ── プライベートヘルパー ──────────────────────────────────────
 
         /// <summary>
         /// 壊れた保存データを別名で残す。作り直したデータで上書きすると、自作メロディを救い出せなくなるため。
