@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Assets.Scripts.UI.Piano
 {
     /// <summary>
-    /// ScrollRect 上の任意のキー範囲を最小スクロールで可視化する計算を担う静的クラス。
+    /// ScrollRect 上の任意のキー範囲を画面内に収める（または中央に置く）計算を担う静的クラス。
     /// </summary>
     public static class ScrollRectRangeVisualizer
     {
@@ -43,6 +43,29 @@ namespace Assets.Scripts.UI.Piano
             if (!minOutsideLeft && !maxOutsideRight)
             {
                 return currentNormalized;
+            }
+
+            return CalcCenteredNormalizedPosition(content, viewport, minKeyRT, maxKeyRT);
+        }
+
+        /// <summary>
+        /// minKeyRT と maxKeyRT の範囲の中心が viewport の中央に来るための
+        /// horizontalNormalizedPosition を計算して返す。
+        /// 鍵盤の端より先は見せられないので、端に近い範囲は中央に来ないことがある。
+        /// content width &lt;= viewport width のときは 0f を返す。
+        /// </summary>
+        public static float CalcCenteredNormalizedPosition(
+            RectTransform content,
+            RectTransform viewport,
+            RectTransform minKeyRT,
+            RectTransform maxKeyRT)
+        {
+            float contentScaleX = ScrollRectGeometry.ScaleX(content);
+            float visualViewportWidth = viewport.rect.width;
+            float visualScrollable = content.rect.width * contentScaleX - visualViewportWidth;
+            if (visualScrollable <= 0f)
+            {
+                return 0f;
             }
 
             float minCenterX = GetKeyCenterLocalX(minKeyRT, content);

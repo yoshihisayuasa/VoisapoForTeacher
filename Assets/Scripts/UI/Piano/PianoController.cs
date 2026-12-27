@@ -2,8 +2,10 @@ using R3;
 using Assets.Scripts.Domain.ValueObjects;
 using Assets.Scripts.Infrastructure;
 using Assets.Scripts.UI;
+using Cysharp.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -128,6 +130,29 @@ namespace Assets.Scripts.UI.Piano
             {
                 SelectKey(PianoNote.DefaultRoot);
             }
+
+            CenterOnDefaultRootAsync(destroyCancellationToken).Forget();
+        }
+
+        /// <summary>
+        /// 起動時の表示位置を、既定の根音（C4）が中央に来る位置に決める。
+        /// シーンに保存された鍵盤の位置は当てにしない。ScrollRect は編集中も動いていて、
+        /// Game ビューの大きさなどによって位置を書き換えるため。
+        /// 保存された倍率は PianoZoomController の Start で反映されるので、
+        /// 全員の Start が終わり、まだ描画されていない PreLateUpdate まで待ってから計算する。
+        /// </summary>
+        private async UniTaskVoid CenterOnDefaultRootAsync(CancellationToken token)
+        {
+            await UniTask.Yield(PlayerLoopTiming.PreLateUpdate, token);
+            Canvas.ForceUpdateCanvases();
+
+            var keyRT = (RectTransform)GetKeyUI(PianoNote.DefaultRoot).transform;
+            _scrollRect.horizontalNormalizedPosition =
+                ScrollRectRangeVisualizer.CalcCenteredNormalizedPosition(
+                    _scrollRect.content,
+                    _scrollRect.viewport,
+                    keyRT,
+                    keyRT);
         }
 
         /// <summary>
