@@ -86,10 +86,22 @@ namespace Assets.Scripts.UI.MelodyUI
             onFull();
         }
 
-        public void AddMelody(Melody melody)
+        /// <summary>
+        /// メロディを一覧に加えて保存し、onAdded を呼ぶ。保存できなければ一覧に加えず、onFailed を呼ぶ。
+        /// </summary>
+        public void AddMelody(Melody melody, Action onAdded, Action onFailed)
         {
-            _melodies.Add(new SavedMelody(melody, NextAvailablePosition()));
-            SaveAllMelodies();
+            var entry = new SavedMelody(melody, NextAvailablePosition());
+            _melodies.Add(entry);
+            if (MelodyJsonLoader.TrySaveAllMelodies(_jsonFileName, _melodies))
+            {
+                onAdded();
+                return;
+            }
+
+            // 一覧に残すと、もう一度保存しようとしたときに同名のメロディとして弾かれる。
+            _melodies.Remove(entry);
+            onFailed();
         }
 
         /// <summary>
@@ -117,7 +129,10 @@ namespace Assets.Scripts.UI.MelodyUI
             SetCurrentMelody(FindDefaultMelody());
         }
 
-        public void RemoveMelody(SavedMelody entry)
+        /// <summary>
+        /// メロディを一覧から取り除いて保存する。保存できなければ onSaveFailed を呼ぶ。
+        /// </summary>
+        public void RemoveMelody(SavedMelody entry, Action onSaveFailed)
         {
             _melodies.Remove(entry);
             MoveOverflowIntoFreeSlot();
@@ -125,7 +140,7 @@ namespace Assets.Scripts.UI.MelodyUI
             {
                 SetCurrentMelody(FindDefaultMelody());
             }
-            SaveAllMelodies();
+            SaveAllMelodies(onSaveFailed);
         }
 
         /// <summary>
@@ -138,9 +153,16 @@ namespace Assets.Scripts.UI.MelodyUI
             overflow?.SetPosition(NextAvailablePosition());
         }
 
-        public void SaveAllMelodies()
+        /// <summary>
+        /// 今の一覧を保存する。保存できなければ onFailed を呼ぶ。
+        /// 失敗しても一覧は変更したままにする。次に保存できたときに、まとめて書き出される。
+        /// </summary>
+        public void SaveAllMelodies(Action onFailed)
         {
-            MelodyJsonLoader.SaveAllMelodies(_jsonFileName, _melodies);
+            if (!MelodyJsonLoader.TrySaveAllMelodies(_jsonFileName, _melodies))
+            {
+                onFailed();
+            }
         }
 
         public void NavigateToMelodyCreate(string sceneName)

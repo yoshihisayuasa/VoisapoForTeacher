@@ -36,10 +36,11 @@ namespace Assets.Scripts.Infrastructure
 
         /// <summary>
         /// 全メロディを保存する。並べ替え（位置の変更）もこれで保存する。
+        /// 保存できなければ false を返す。前回保存した内容は残る。
         /// </summary>
-        public static void SaveAllMelodies(string fileName, IReadOnlyList<SavedMelody> entries)
+        public static bool TrySaveAllMelodies(string fileName, IReadOnlyList<SavedMelody> entries)
         {
-            Save(GetPersistentPath(fileName), SerializeNew(entries));
+            return TrySave(GetPersistentPath(fileName), SerializeNew(entries));
         }
 
         // ── プライベートヘルパー ──────────────────────────────────────
@@ -70,7 +71,7 @@ namespace Assets.Scripts.Infrastructure
                 Debug.Log("旧フォーマットを検出。自動マイグレーションを実行します。");
                 var legacy = LegacyMelodyMigration.Parse(File.ReadAllText(legacyPath));
                 var migrated = MergeLegacyWithSeed(legacy, fileName);
-                Save(path, SerializeNew(migrated));
+                TrySave(path, SerializeNew(migrated));
                 Debug.Log($"マイグレーション完了: {migrated.Count} 曲");
                 return migrated;
             }
@@ -82,24 +83,26 @@ namespace Assets.Scripts.Infrastructure
                 Debug.LogError($"シードJSONのロードに失敗: {fileName}");
                 return new List<SavedMelody>();
             }
-            Save(path, seed.text);
+            TrySave(path, seed.text);
             return MelodyJsonConverter.ToSavedMelodies(seed.text, "シードJSON");
         }
 
         /// <summary>
-        /// ファイルへ保存する。ディスクの空き不足などで失敗しても、ログを残して続ける。
-        /// 読み込みの途中（初回起動・移行）で止めると、メロディが1つも使えなくなるため。
+        /// ファイルへ保存する。ディスクの空き不足などで失敗したら、ログを残して false を返す。
+        /// 読み込みの途中（初回起動・移行）では、失敗してもそのまま続ける。止めると、メロディが1つも使えなくなるため。
         /// </summary>
-        private static void Save(string path, string text)
+        private static bool TrySave(string path, string text)
         {
             try
             {
                 WriteSafely(path, text);
                 Debug.Log($"メロディを保存しました: {path}");
+                return true;
             }
             catch (Exception ex)
             {
                 Debug.LogError($"JSON保存エラー: {ex.Message}");
+                return false;
             }
         }
 

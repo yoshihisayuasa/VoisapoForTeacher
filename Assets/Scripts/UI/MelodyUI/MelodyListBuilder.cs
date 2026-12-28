@@ -19,6 +19,10 @@ namespace Assets.Scripts.UI
             japanese: "メロディを読み込めませんでした。Voisapoを再起動してください。",
             english: "Could not load your melodies. Please restart Voisapo.");
 
+        private static readonly LocalizedMessage SaveFailedBody = new(
+            japanese: "メロディ一覧の変更を保存できませんでした。このまま終了すると、変更前に戻ります。PCの空き容量を確認してください。",
+            english: "Could not save the changes to your melody list. If you close Voisapo now, they will be lost. Please check your free disk space.");
+
         [SerializeField] private Button _buttonPrefab;
         [SerializeField] private List<Transform> _positionSlots;
         [SerializeField] private MelodyTrashDropZone _trashDropZone;
@@ -48,6 +52,11 @@ namespace Assets.Scripts.UI
         private void ShowLoadFailed()
         {
             ConfirmModalUI.ShowUnclosable(LoadFailedBody.ForCurrentLanguage());
+        }
+
+        private void ShowSaveFailed()
+        {
+            ConfirmModalUI.Show(SaveFailedBody.ForCurrentLanguage());
         }
 
         public void Build()
@@ -118,7 +127,7 @@ namespace Assets.Scripts.UI
             VacateSlot(targetIndex);
 
             item.SetSlot(_positionSlots[targetIndex], targetIndex);
-            MelodyManager.Instance.SaveAllMelodies();
+            MelodyManager.Instance.SaveAllMelodies(onFailed: ShowSaveFailed);
         }
 
         /// <summary>
@@ -183,7 +192,7 @@ namespace Assets.Scripts.UI
         {
             var entry = item.Entry;
             Destroy(item.gameObject);
-            MelodyManager.Instance.RemoveMelody(entry);
+            MelodyManager.Instance.RemoveMelody(entry, onSaveFailed: ShowSaveFailed);
             Build();
         }
     }

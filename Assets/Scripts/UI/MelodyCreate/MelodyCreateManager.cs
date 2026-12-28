@@ -18,6 +18,10 @@ namespace Assets.Scripts.UI.MelodyCreate
     /// </summary>
     public sealed class MelodyCreateManager : MonoBehaviour
     {
+        private static readonly LocalizedMessage SaveFailedBody = new(
+            japanese: "メロディを保存できませんでした。PCの空き容量を確認して、もう一度保存してください。",
+            english: "Could not save the melody. Please check your free disk space and try again.");
+
         public static MelodyCreateManager Instance { get; private set; }
 
         [SerializeField] private string _mainSceneName = "TeacherMain";
@@ -111,9 +115,16 @@ namespace Assets.Scripts.UI.MelodyCreate
             }
 
             Melody melody = _draft.Build(name);
-            MelodyManager.Instance.AddMelody(melody);
+            MelodyManager.Instance.AddMelody(
+                melody,
+                onAdded: LoadMainScene,
+                onFailed: ShowSaveFailed);
+        }
 
-            LoadMainScene();
+        // 作成画面に留まる。下書きと入力した名前が残っているので、そのまま保存し直せる。
+        private void ShowSaveFailed()
+        {
+            ConfirmModalUI.Show(SaveFailedBody.ForCurrentLanguage());
         }
 
         public void Home()
