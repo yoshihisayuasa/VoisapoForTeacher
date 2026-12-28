@@ -21,9 +21,9 @@ MonoBehaviour:
   m_OverrideGlobalSceneList: 1
   m_Scenes:
   - m_enabled: 1
-    m_path: Assets/Scenes/TeacherMain.unity
-  - m_enabled: 1
     m_path: Assets/Scenes/RoomID.unity
+  - m_enabled: 1
+    m_path: Assets/Scenes/TeacherMain.unity
   - m_enabled: 1
     m_path: Assets/Scenes/MelodyCreate.unity
   m_HasScriptingDefines: 1
@@ -37,7 +37,7 @@ MonoBehaviour:
     - rid: 2252735871969394879
       type: {class: WindowsPlatformSettings, ns: UnityEditor.WindowsStandalone, asm: UnityEditor.WindowsStandalone.Extensions}
       data:
-        m_Development: 1
+        m_Development: 0
         m_ConnectProfiler: 0
         m_BuildWithDeepProfilingSupport: 0
         m_AllowDebugging: 0
