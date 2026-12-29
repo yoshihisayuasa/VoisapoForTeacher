@@ -19,7 +19,6 @@ namespace Assets.Scripts.Infrastructure
     /// </summary>
     public sealed class MacAppStorePurchaseGateway : IPurchaseGateway
     {
-        // App Store Connect で登録したサブスクリプションの Product ID に差し替えること。
         private const string MonthlyProductId = "getsugaku1900";
         private const string YearlyProductId = "nengaku_jpy14900";
 
