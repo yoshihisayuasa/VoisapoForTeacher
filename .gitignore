@@ -95,6 +95,9 @@ Assets/TextMesh Pro/Fonts/*
 # SDF にない「①」「髙」などを補うフォント（NotoSansJP-SemiBold SDF 1）の元のファイル。Mac にも届くように入れる
 !Assets/TextMesh Pro/Fonts/NotoSansJP-SemiBold.ttf
 !Assets/TextMesh Pro/Fonts/NotoSansJP-SemiBold.ttf.meta
+# TextMeshPro 標準のフォントアセットの元のファイル
+!Assets/TextMesh Pro/Fonts/LiberationSans.ttf
+!Assets/TextMesh Pro/Fonts/LiberationSans.ttf.meta
 
 # Android の署名鍵。GitHub に上げないよう管理外にする
 *.keystore
