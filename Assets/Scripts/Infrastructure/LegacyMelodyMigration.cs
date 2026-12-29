@@ -15,6 +15,9 @@ namespace Assets.Scripts.Infrastructure
         // 旧フォーマットの和音は常に3拍固定（構成音数 Chord.Length と同値なのは偶然）。
         private const int LegacyChordBeats = 3;
 
+        // 旧アプリは、名前のないメロディも保存できた。そのメロディに付ける名前。
+        private const string UnnamedMelodyName = "Melody";
+
         /// <summary>
         /// 旧フォーマットのJSON文字列をメロディへ復元する。旧フォーマットとして読めなければ空を返す。
         /// 旧フォーマットのスロット位置（ScalePos）は現行のシードの配置と食い違うため使わない。
@@ -54,9 +57,10 @@ namespace Assets.Scripts.Infrastructure
                     .Replace("*", "")
                     .Replace("Octave Rpeat", "Octave Repeat")
                     .Replace(" 5tone", "5tone");
-                if (string.IsNullOrEmpty(name))
+                // 名前のないままでは、保存しても次の起動で読み込まれずに消える。
+                if (!Melody.IsValidName(name))
                 {
-                    continue;
+                    name = UnnamedMelodyName;
                 }
 
                 var noteArr = type.GetField($"ScaleNote{i}")?.GetValue(legacy) as int[];
@@ -92,7 +96,7 @@ namespace Assets.Scripts.Infrastructure
 
                 var chord = new Chord(chordIntervals, LegacyChordBeats);
                 // 旧フォーマットは種別を持たない。組み込み（Single / Major Code）は MergeLegacyWithSeed で
-                // シードと同名のため捨てられ、残るのは自作メロディだけなので、常に通常再生として移行する。
+                // シードの写しとして除かれ、残るのは自作メロディだけなので、常に通常再生として移行する。
                 melodies.Add(Melody.Create(name, MelodyKind.Standard, chord, notes, isProtected: false, isPremiumOnly: true));
             }
             return melodies;

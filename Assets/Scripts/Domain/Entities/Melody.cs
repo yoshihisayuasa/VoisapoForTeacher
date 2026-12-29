@@ -24,6 +24,14 @@ namespace Assets.Scripts.Domain.Entities
             Intervals = intervals;
             Beats = beats;
         }
+
+        /// <summary>
+        /// 構成音の並びが同じか。拍数は比べない。
+        /// </summary>
+        public bool HasSameIntervalsAs(Chord other)
+        {
+            return Intervals.SequenceEqual(other.Intervals);
+        }
     }
 
     /// <summary>
@@ -101,7 +109,7 @@ namespace Assets.Scripts.Domain.Entities
             return new Melody(name, kind, chord, notes, isProtected, isPremiumOnly);
         }
 
-        private Melody(string name, MelodyKind kind, Chord chord, List<Note> notes, bool isProtected, bool isPremiumOnly)
+        private Melody(string name, MelodyKind kind, Chord chord, IReadOnlyList<Note> notes, bool isProtected, bool isPremiumOnly)
         {
             Name = name;
             Kind = kind;
@@ -110,6 +118,26 @@ namespace Assets.Scripts.Domain.Entities
             IsProtected = isProtected;
             IsPremiumOnly = isPremiumOnly;
             (_minInterval, _maxInterval) = CalculateIntervalRange();
+        }
+
+        /// <summary>
+        /// 名前だけを変えたメロディを返す。
+        /// </summary>
+        public Melody WithName(string name)
+        {
+            return new Melody(name, Kind, Chord, Notes, IsProtected, IsPremiumOnly);
+        }
+
+        /// <summary>
+        /// original の写しか。名前と、和音と音符の並びが同じなら、写しとみなす。
+        /// 最後の音の長さは比べない。旧アプリの組み込みメロディに、そこだけ違う版があるため。
+        /// </summary>
+        public bool IsCopyOf(Melody original)
+        {
+            return Name == original.Name
+                && Chord.HasSameIntervalsAs(original.Chord)
+                && Notes.Select(n => n.Interval).SequenceEqual(original.Notes.Select(n => n.Interval))
+                && Notes.SkipLast(1).Select(n => n.Beats).SequenceEqual(original.Notes.SkipLast(1).Select(n => n.Beats));
         }
 
         /// <summary>

@@ -1,4 +1,5 @@
 using Assets.Scripts.Domain.Entities;
+using Assets.Scripts.Domain.StaticValues;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -155,29 +156,33 @@ namespace Assets.Scripts.Infrastructure
 
         /// <summary>
         /// 旧フォーマットを移行する。シードの組み込みメロディ（削除フラグ付き）を土台に、
-        /// 旧データからは名前が重複しない自作メロディのみを追加してマージする。
+        /// 旧データの自作メロディをすべて追加してマージする。
         /// </summary>
         private static List<SavedMelody> MergeLegacyWithSeed(IReadOnlyList<Melody> legacy, string fileName)
         {
-            var merged = LoadSeedBuiltIns(fileName);
+            var builtIns = LoadSeedBuiltIns(fileName);
+            var merged = new List<SavedMelody>(builtIns);
 
             var usedNames = new HashSet<string>();
-            foreach (var entry in merged)
+            foreach (var entry in builtIns)
             {
                 usedNames.Add(entry.Melody.Name);
             }
 
             foreach (var melody in legacy)
             {
-                // メロディ名はアプリ全体で一意とする（作成時も MelodyManager.ContainsMelodyWithName で同名を弾いている）。
-                // 旧フォーマットは一意性を保証しないので、組み込みとの重複も旧データ内の重複もここで弾く。
-                if (!usedNames.Add(melody.Name))
+                // 旧データには、組み込みメロディも自作メロディと並んで入っている。同じものがシードにあるので加えない。
+                if (builtIns.Exists(e => melody.IsCopyOf(e.Melody)))
                 {
-                    Debug.LogError($"同名のメロディが既にあるため移行をスキップします: {melody.Name}");
                     continue;
                 }
+
+                // メロディ名はアプリ全体で一意とする（作成時も MelodyManager.ContainsMelodyWithName で同名を弾いている）。
+                // 旧フォーマットは一意性を保証しないので、重なるときは番号を付ける。弾くと、自作メロディが消えてしまう。
+                string name = MelodyListRules.ToUnusedName(melody.Name, usedNames);
+                usedNames.Add(name);
                 // 位置は下でまとめて付け直すので、ここでは仮の 0 を入れる。
-                merged.Add(new SavedMelody(melody, 0));
+                merged.Add(new SavedMelody(melody.WithName(name), 0));
             }
 
             for (int i = 0; i < merged.Count; i++)
