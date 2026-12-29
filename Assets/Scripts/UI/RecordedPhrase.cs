@@ -19,13 +19,22 @@ namespace Assets.Scripts.UI
     /// </summary>
     public sealed class RecordedPhrase
     {
-        private readonly AudioClip _clip;
+        // 音の出力先が変わると、スクリプトで作ったクリップは声を失い、入れ直すこともできない（Unity の仕様）。
+        // 鳴らすたびにクリップを作り直せるよう、声のデータそのものを持つ。
+        private readonly float[] _samples;
+        private readonly int _channels;
+        private readonly int _frequency;
         private readonly PlayedPhrase _phrase;
+        private AudioClip _clip;
 
         public RecordedPhrase(AudioClip clip, PlayedPhrase phrase)
         {
-            _clip = clip;
+            _samples = new float[clip.samples * clip.channels];
+            clip.GetData(_samples, 0);
+            _channels = clip.channels;
+            _frequency = clip.frequency;
             _phrase = phrase;
+            _clip = clip;
         }
 
         /// <summary>
@@ -35,14 +44,22 @@ namespace Assets.Scripts.UI
         {
             piano.ShowPlayed(_phrase.Root, _phrase.Keys);
 
+            RecreateClip();
             source.clip = _clip;
             source.Play();
             yield return new WaitWhile(() => source.isPlaying);
         }
 
+        private void RecreateClip()
+        {
+            Discard();
+            _clip = AudioClip.Create("RecordedPhrase", _samples.Length / _channels, _channels, _frequency, false);
+            _clip.SetData(_samples, 0);
+        }
+
         /// <summary>
         /// 声のクリップを破棄する。新しいフレーズに差し替えたあと、前のフレーズに対して呼ぶ。
-        /// クリップは録音のたびに作られ、Unity のオブジェクトなので参照が切れても GC では消えない。
+        /// クリップは録音と聞き返しのたびに作られ、Unity のオブジェクトなので参照が切れても GC では消えない。
         /// 破棄しないと、シーンを移るまで録ったフレーズが全部メモリに残る。
         /// </summary>
         public void Discard()
