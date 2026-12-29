@@ -92,3 +92,7 @@ crashlytics-build.properties
 
 # 日本語フォントの SDF は1ファイル約130MBで、GitHub の上限（100MB）を超えるため管理外にする
 Assets/TextMesh Pro/Fonts/
+
+# Android の署名鍵。GitHub に上げないよう管理外にする
+*.keystore
+*.jks
