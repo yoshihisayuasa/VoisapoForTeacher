@@ -2138,7 +2138,7 @@ MonoBehaviour:
   _loggedInTextJapanese: "\u76F8\u624B\u304C\u30ED\u30B0\u30A4\u30F3\u3057\u307E\u3057\u305F"
   _loggedInTextEnglish: The student has logged in
   _loggedOutTextJapanese: "\u76F8\u624B\u304C\u30ED\u30B0\u30A2\u30A6\u30C8\u3057\u307E\u3057\u305F"
-  _loggedOutTextEnglish: The  student has logged out
+  _loggedOutTextEnglish: The student has logged out
   _selfDisconnectedTextJapanese: "\u30ED\u30B0\u30A2\u30A6\u30C8\u3057\u307E\u3057\u305F"
   _selfDisconnectedTextEnglish: You have logged out
   _loggedInColor: {r: 0, g: 0, b: 1, a: 1}
