@@ -13,7 +13,7 @@ namespace Assets.Scripts.UI
         private static readonly LocalizedMessage Notice = new(
             japanese: BulletList(
                 Highlighted("iPhoneをご利用の場合は、消音モードをオフにしてください。"),
-                "通話アプリのノイズキャンセリングをオフにしてください。設定方法は[Help]をご確認ください。",
+                "通話アプリのノイズキャンセリングをオフにしてください。設定方法は[ヘルプ]をご確認ください。",
                 "1つのデバイスで通話アプリとVoisapoを併用する場合は、イヤホンを着用してください。"),
             english: BulletList(
                 Highlighted("If you are using an iPhone, please turn off Silent Mode."),
