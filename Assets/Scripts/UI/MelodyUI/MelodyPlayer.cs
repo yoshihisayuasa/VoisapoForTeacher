@@ -78,7 +78,6 @@ namespace Assets.Scripts.UI.MelodyUI
         // 演奏シーンにのみ存在する MelodyRangeHighlightBinder が担う。
         private readonly MelodyRangePresenter _rangePresenter = new();
 
-        private AutoKeyChangeState _autoKeyChangeState = AutoKeyChangeState.None;
         private bool _isPlayingChord = false;
 
         // 再生権限トークン/バトンの調停は _authority に委譲する。ここではコルーチンの
@@ -223,7 +222,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
         bool IMelodyPlaybackContext.TryNextAutoKeyChangeRoot(out PianoNote nextKey)
         {
-            if (_authority.HasToken && _autoKeyChangeState.TryGetLoopStep(out var step))
+            if (_authority.HasToken && AutoKeyChangeManager.Instance.Current.TryGetLoopStep(out var step))
             {
                 nextKey = _playingRoot + step;
                 return true;
@@ -385,13 +384,6 @@ namespace Assets.Scripts.UI.MelodyUI
             _playbackCoroutine = StartCoroutine(RunPlayback(piano, _currentMelody, SettingsForAuthority()));
         }
 
-        private void HandleAutoKeyChangeState(AutoKeyChangeState newState)
-        {
-            var previous = _autoKeyChangeState;
-            _autoKeyChangeState = newState;
-            TryImmediateDirectionSwap(previous, newState);
-        }
-
         // Up↔Down 反転時、コード再生中なら ±2 半音へ即移調し再スタート。
         // 判断はトークン保持者（音源側）だけが自分の再生位相で行う。聞こえている音が唯一の
         // 真実なので「和音中かどうか」の判定はラグに関わらず常に正しい。描画側へは判断結果
@@ -432,7 +424,10 @@ namespace Assets.Scripts.UI.MelodyUI
 
         private void Start()
         {
-            AutoKeyChangeManager.Instance.State.Subscribe(HandleAutoKeyChangeState).AddTo(this);
+            AutoKeyChangeManager.Instance.State
+                .Pairwise()
+                .Subscribe(states => TryImmediateDirectionSwap(states.Previous, states.Current))
+                .AddTo(this);
 
             // ハイライトの追従は MelodyRangeHighlightBinder（演奏シーンのみ）が OnSelectionChanged
             // 購読で担うため、ここでは再生とスクロールだけ行う。
