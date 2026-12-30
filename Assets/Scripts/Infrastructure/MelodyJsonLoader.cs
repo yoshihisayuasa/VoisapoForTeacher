@@ -3,6 +3,7 @@ using Assets.Scripts.Domain.StaticValues;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using UnityEngine;
 
 namespace Assets.Scripts.Infrastructure
@@ -145,11 +146,10 @@ namespace Assets.Scripts.Infrastructure
 
         private static string SerializeNew(IReadOnlyList<SavedMelody> entries)
         {
-            var wrapper = new MelodyListWrapper { Melodies = new List<MelodyData>() };
-            foreach (var entry in entries)
+            var wrapper = new MelodyListWrapper
             {
-                wrapper.Melodies.Add(MelodyJsonConverter.ToData(entry.Melody, entry.Position));
-            }
+                Melodies = entries.Select(e => MelodyJsonConverter.ToData(e.Melody, e.Position)).ToList()
+            };
             return JsonUtility.ToJson(wrapper, true);
         }
 
@@ -162,11 +162,7 @@ namespace Assets.Scripts.Infrastructure
             var builtIns = LoadSeedBuiltIns(fileName);
             var merged = new List<SavedMelody>(builtIns);
 
-            var usedNames = new HashSet<string>();
-            foreach (var entry in builtIns)
-            {
-                usedNames.Add(entry.Melody.Name);
-            }
+            var usedNames = builtIns.Select(e => e.Melody.Name).ToHashSet();
 
             foreach (var melody in legacy)
             {
@@ -180,13 +176,7 @@ namespace Assets.Scripts.Infrastructure
                 // 旧フォーマットは一意性を保証しないので、重なるときは番号を付ける。弾くと、自作メロディが消えてしまう。
                 string name = MelodyListRules.ToUnusedName(melody.Name, usedNames);
                 usedNames.Add(name);
-                // 位置は下でまとめて付け直すので、ここでは仮の 0 を入れる。
-                merged.Add(new SavedMelody(melody.WithName(name), 0));
-            }
-
-            for (int i = 0; i < merged.Count; i++)
-            {
-                merged[i].SetPosition(i);
+                merged.Add(new SavedMelody(melody.WithName(name), merged.Count));
             }
             return merged;
         }

@@ -31,7 +31,7 @@ namespace Assets.Scripts.UI.MelodyCreate
 
             _playingNote = key;
             PianoController.Instance.Play(key, true);
-            _stopCoroutine = _coroutineHost.StartCoroutine(StopAfterDelay(key));
+            _stopCoroutine = _coroutineHost.StartCoroutine(StopAfterDelay());
         }
 
         /// <summary>
@@ -51,12 +51,10 @@ namespace Assets.Scripts.UI.MelodyCreate
             _playingNote = null;
         }
 
-        private IEnumerator StopAfterDelay(PianoNote key)
+        private IEnumerator StopAfterDelay()
         {
             yield return new WaitForSeconds(SoundDuration);
-            PianoController.Instance.Stop(key);
-            _stopCoroutine = null;
-            _playingNote = null;
+            Stop();
         }
     }
 }

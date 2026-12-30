@@ -21,18 +21,13 @@ namespace Assets.Scripts.Domain.ValueObjects
         /// </summary>
         public static bool TryGetLoopStep(this AutoKeyChangeState state, out Interval step)
         {
-            switch (state)
+            step = state switch
             {
-                case AutoKeyChangeState.Up:
-                    step = new Interval(1);
-                    return true;
-                case AutoKeyChangeState.Down:
-                    step = new Interval(-1);
-                    return true;
-                default:
-                    step = null;
-                    return false;
-            }
+                AutoKeyChangeState.Up => new Interval(1),
+                AutoKeyChangeState.Down => new Interval(-1),
+                _ => null,
+            };
+            return step != null;
         }
 
         /// <summary>
@@ -41,20 +36,13 @@ namespace Assets.Scripts.Domain.ValueObjects
         /// </summary>
         public static bool TryGetDirectionSwapStep(this AutoKeyChangeState current, AutoKeyChangeState previous, out Interval step)
         {
-            if (!current.IsOppositeOf(previous))
+            step = (previous, current) switch
             {
-                step = null;
-                return false;
-            }
-
-            step = new Interval(current == AutoKeyChangeState.Up ? +2 : -2);
-            return true;
-        }
-
-        private static bool IsOppositeOf(this AutoKeyChangeState current, AutoKeyChangeState previous)
-        {
-            return (previous == AutoKeyChangeState.Up && current == AutoKeyChangeState.Down) ||
-                   (previous == AutoKeyChangeState.Down && current == AutoKeyChangeState.Up);
+                (AutoKeyChangeState.Down, AutoKeyChangeState.Up) => new Interval(2),
+                (AutoKeyChangeState.Up, AutoKeyChangeState.Down) => new Interval(-2),
+                _ => null,
+            };
+            return step != null;
         }
     }
 }

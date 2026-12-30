@@ -184,10 +184,6 @@ namespace Assets.Scripts.UI
                 .Subscribe(ApplyStudentPresence)
                 .AddTo(this);
 
-            _gateway.StudentJoined
-                .Subscribe(_ => ResendCurrentState())
-                .AddTo(this);
-
             StartCoroutine(ResendToStudentAlreadyInRoom());
         }
 
@@ -196,15 +192,20 @@ namespace Assets.Scripts.UI
         /// 続けると、入室したばかりの生徒は弾いているメロディを知らないまま再生権限を渡され、
         /// 退室した生徒が権限を持っていれば誰も演奏を続けられない。
         /// 生徒ありに切り替えると、実効状態が先生の意図（トグル）に戻る。
+        /// 入室した生徒は先生の状態を知らないので、切り替えたあとに送る。
         /// </summary>
-        private static void ApplyStudentPresence(bool connected)
+        private void ApplyStudentPresence(bool connected)
         {
             MelodyPlayer.Instance.StopByOperation();
             SoundPlayManager.Instance.SetStudentConnected(connected);
+            if (connected)
+            {
+                ResendCurrentState();
+            }
         }
 
         /// <summary>
-        /// 先生がスタート画面にいる間に生徒が入室していた場合、入室の通知（StudentJoined）は
+        /// 先生がスタート画面にいる間に生徒が入室していた場合、入室の通知（StudentPresenceChanged）は
         /// この画面ができる前に届いて誰にも受け取られないため、ここで今の状態を送る。
         /// 1フレーム待つのは、送る中身（選択中のメロディなど）が各マネージャの Start で決まるため
         /// （Start の呼ばれる順序は決まっていない）。

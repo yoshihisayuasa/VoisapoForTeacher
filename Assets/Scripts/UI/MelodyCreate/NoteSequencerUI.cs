@@ -32,8 +32,8 @@ namespace Assets.Scripts.UI.MelodyCreate
         private void Start()
         {
             _previewPlayer = new NotePreviewPlayer(this);
-            InitChordBoxes();
-            InitMelodyBoxes();
+            AddBoxes(_chordBoxes, _chordContainer, Chord.Length);
+            AddBoxes(_melodyBoxes, _noteContainer, MelodyDraft.MaxMelodySteps);
 
             _extendButton.onClick.AddListener(() => MelodyCreateManager.Instance.Extend());
             _deleteButton.onClick.AddListener(() => MelodyCreateManager.Instance.DeleteLast());
@@ -60,21 +60,11 @@ namespace Assets.Scripts.UI.MelodyCreate
 
         // ── 初期化 ──────────────────────────────────────────────────────
 
-        private void InitChordBoxes()
+        private void AddBoxes(List<NoteBoxUI> boxes, Transform parent, int count)
         {
-            for (int i = 0; i < Chord.Length; i++)
+            for (int i = 0; i < count; i++)
             {
-                var box = CreateBox(_chordContainer);
-                _chordBoxes.Add(box);
-            }
-        }
-
-        private void InitMelodyBoxes()
-        {
-            for (int i = 0; i < MelodyDraft.MaxMelodySteps; i++)
-            {
-                var box = CreateBox(_noteContainer);
-                _melodyBoxes.Add(box);
+                boxes.Add(Instantiate(_boxPrefab, parent).GetComponent<NoteBoxUI>());
             }
         }
 
@@ -135,13 +125,6 @@ namespace Assets.Scripts.UI.MelodyCreate
             _extendButton.interactable = manager.CanExtend;
             _deleteButton.interactable = manager.HasAnyInput;
             _clearButton.interactable = manager.HasAnyInput;
-        }
-
-        // ── ヘルパー ─────────────────────────────────────────────────────
-
-        private NoteBoxUI CreateBox(Transform parent)
-        {
-            return Instantiate(_boxPrefab, parent).GetComponent<NoteBoxUI>();
         }
     }
 }

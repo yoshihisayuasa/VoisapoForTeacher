@@ -23,10 +23,10 @@ namespace Assets.Scripts.UI.Piano
         {
             if (SelectedKey != null)
             {
-                GetKeyUI(SelectedKey).Deselect();
+                _keys[SelectedKey].Deselect();
             }
             SelectedKey = key;
-            GetKeyUI(key).Select();
+            _keys[key].Select();
         }
 
         public void SetHighlight(PianoKeyRange range)
@@ -35,8 +35,8 @@ namespace Assets.Scripts.UI.Piano
 
             _highlightedRange = range;
 
-            GetKeyUI(range.Min).MarkAsRangeMin();
-            GetKeyUI(range.Max).MarkAsRangeMax();
+            _keys[range.Min].MarkAsRangeMin();
+            _keys[range.Max].MarkAsRangeMax();
         }
 
         /// <summary>
@@ -46,15 +46,10 @@ namespace Assets.Scripts.UI.Piano
         {
             if (_highlightedRange is null) return;
 
-            GetKeyUI(_highlightedRange.Min).ClearRangeEdge();
-            GetKeyUI(_highlightedRange.Max).ClearRangeEdge();
+            _keys[_highlightedRange.Min].ClearRangeEdge();
+            _keys[_highlightedRange.Max].ClearRangeEdge();
 
             _highlightedRange = null;
-        }
-
-        private PianoKeyUI GetKeyUI(PianoNote key)
-        {
-            return _keys[key];
         }
     }
 }

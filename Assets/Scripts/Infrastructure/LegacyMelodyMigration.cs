@@ -2,6 +2,7 @@ using Assets.Scripts.Domain.Entities;
 using Assets.Scripts.Domain.ValueObjects;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Assets.Scripts.Infrastructure
@@ -21,7 +22,7 @@ namespace Assets.Scripts.Infrastructure
         /// <summary>
         /// 旧フォーマットのJSON文字列をメロディへ復元する。旧フォーマットとして読めなければ空を返す。
         /// 旧フォーマットのスロット位置（ScalePos）は現行のシードの配置と食い違うため使わない。
-        /// 位置は移行する側がシードと合わせて付け直す。
+        /// 位置は移行する側が、シードの続きとして付ける。
         /// </summary>
         internal static List<Melody> Parse(string jsonText)
         {
@@ -74,25 +75,13 @@ namespace Assets.Scripts.Infrastructure
                     continue;
                 }
 
-                var chordIntervals = new List<Interval>();
-                var notes = new List<Note>();
-
-                // 旧フォーマットは和音とメロディを1本の配列に並べて持つ。先頭 Chord.Length 音が和音。
-                for (int j = 0; j < noteArr.Length; j++)
-                {
-                    int interval = noteArr[j];
-                    int beat = (beatArr != null && j < beatArr.Length) ? beatArr[j] : 0;
-
-                    if (j < Chord.Length)
-                    {
-                        chordIntervals.Add(new Interval(interval));
-                    }
-                    else
-                    {
-                        if (beat == 0) break;
-                        notes.Add(new Note(new Interval(interval), beat));
-                    }
-                }
+                // 旧フォーマットは和音とメロディを1本の配列に並べて持つ。先頭 Chord.Length 音が和音で、拍数 0 がメロディの終わり。
+                var chordIntervals = noteArr.Take(Chord.Length).Select(value => new Interval(value)).ToList();
+                var notes = noteArr
+                    .Zip(beatArr ?? Array.Empty<int>(), (interval, beats) => new Note(new Interval(interval), beats))
+                    .Skip(Chord.Length)
+                    .TakeWhile(note => note.Beats != 0)
+                    .ToList();
 
                 var chord = new Chord(chordIntervals, LegacyChordBeats);
                 // 旧フォーマットは種別を持たない。組み込み（Single / Major Code）は MergeLegacyWithSeed で

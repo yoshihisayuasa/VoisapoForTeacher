@@ -35,7 +35,7 @@ namespace Assets.Scripts.UI.Piano
         {
             // 保存値は音源セットを減らしたアップデート後に範囲外になり得るため、必ず一覧の範囲へ丸める。
             CurrentIndex = Mathf.Clamp(SoundSourcePreference.Recall(0), 0, _soundSets.Count - 1);
-            ApplySoundSet(_soundSets[CurrentIndex]);
+            PianoController.Instance.ApplySoundSet(_soundSets[CurrentIndex]);
         }
 
         /// <summary>
@@ -45,13 +45,8 @@ namespace Assets.Scripts.UI.Piano
         {
             CurrentIndex = index;
             SoundSourcePreference.Remember(index);
-            ApplySoundSet(_soundSets[index]);
+            PianoController.Instance.ApplySoundSet(_soundSets[index]);
             _onChanged.OnNext(index);
-        }
-
-        private void ApplySoundSet(PianoSoundSet soundSet)
-        {
-            PianoController.Instance.ApplySoundSet(soundSet);
         }
     }
 }

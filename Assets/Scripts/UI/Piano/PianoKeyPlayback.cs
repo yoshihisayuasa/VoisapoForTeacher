@@ -27,7 +27,7 @@ namespace Assets.Scripts.UI.Piano
         public void Play(PianoNote pressedKey, bool isPlaySound)
         {
             _playingKeys.Add(pressedKey);
-            var key = GetKeyUI(pressedKey);
+            var key = _keys[pressedKey];
             key.SetPlayingVisual();
             if (isPlaySound)
             {
@@ -40,7 +40,7 @@ namespace Assets.Scripts.UI.Piano
         /// </summary>
         public void PlayKeySound(PianoNote note)
         {
-            GetKeyUI(note).PlaySound(CurrentVolume);
+            _keys[note].PlaySound(CurrentVolume);
         }
 
         /// <summary>
@@ -48,7 +48,7 @@ namespace Assets.Scripts.UI.Piano
         /// </summary>
         public void StopKeySound(PianoNote note)
         {
-            GetKeyUI(note).StopSound(BPMManager.Instance.KeyFadeOutSeconds);
+            _keys[note].StopSound(BPMManager.Instance.KeyFadeOutSeconds);
         }
 
         /// <summary>
@@ -59,7 +59,7 @@ namespace Assets.Scripts.UI.Piano
             _playingKeys.Remove(key);
             _coloredKeys.Remove(key);
             StopKeySound(key);
-            GetKeyUI(key).SetKeyVisual(false);
+            _keys[key].SetKeyVisual(false);
         }
 
         /// <summary>
@@ -78,7 +78,7 @@ namespace Assets.Scripts.UI.Piano
         public void MarkPlayed(PianoNote key)
         {
             _coloredKeys.Add(key);
-            GetKeyUI(key).SetKeyVisual(true);
+            _keys[key].SetKeyVisual(true);
         }
 
         /// <summary>
@@ -99,15 +99,10 @@ namespace Assets.Scripts.UI.Piano
             {
                 foreach (var key in _coloredKeys)
                 {
-                    GetKeyUI(key).SetKeyVisual(false);
+                    _keys[key].SetKeyVisual(false);
                 }
                 _coloredKeys.Clear();
             }
-        }
-
-        private PianoKeyUI GetKeyUI(PianoNote key)
-        {
-            return _keys[key];
         }
     }
 }

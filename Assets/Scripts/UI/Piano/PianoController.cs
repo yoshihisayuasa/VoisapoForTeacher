@@ -60,11 +60,7 @@ namespace Assets.Scripts.UI.Piano
             }
             Instance = this;
 
-            _keyDict = new Dictionary<PianoNote, PianoKeyUI>(_pianoKeys.Count);
-            foreach (var key in _pianoKeys)
-            {
-                _keyDict[key.Note] = key;
-            }
+            _keyDict = _pianoKeys.ToDictionary(key => key.Note);
             _highlighter = new PianoKeyHighlighter(_keyDict);
             _playback = new PianoKeyPlayback(_keyDict);
 
@@ -140,7 +136,7 @@ namespace Assets.Scripts.UI.Piano
             await UniTask.Yield(PlayerLoopTiming.PreLateUpdate, token);
             Canvas.ForceUpdateCanvases();
 
-            var keyRT = (RectTransform)GetKeyUI(PianoNote.DefaultRoot).transform;
+            var keyRT = (RectTransform)_keyDict[PianoNote.DefaultRoot].transform;
             _scrollRect.horizontalNormalizedPosition =
                 ScrollRectRangeVisualizer.CalcCenteredNormalizedPosition(_scrollRect, keyRT, keyRT);
         }
@@ -239,16 +235,11 @@ namespace Assets.Scripts.UI.Piano
         /// </summary>
         public void EnsureRangeVisible(PianoKeyRange range)
         {
-            var minRT = (RectTransform)GetKeyUI(range.Min).transform;
-            var maxRT = (RectTransform)GetKeyUI(range.Max).transform;
+            var minRT = (RectTransform)_keyDict[range.Min].transform;
+            var maxRT = (RectTransform)_keyDict[range.Max].transform;
 
             _scrollRect.horizontalNormalizedPosition =
                 ScrollRectRangeVisualizer.CalcNormalizedPosition(_scrollRect, minRT, maxRT);
-        }
-
-        private PianoKeyUI GetKeyUI(PianoNote pressedKey)
-        {
-            return _keyDict[pressedKey];
         }
 
         /// <summary>

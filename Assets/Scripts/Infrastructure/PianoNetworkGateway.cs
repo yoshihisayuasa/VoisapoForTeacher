@@ -21,7 +21,7 @@ namespace Assets.Scripts.Infrastructure
     /// そのため宛先は常に「自分以外の全員」で足り、個別指定の送信は持たない。
     ///
     /// 入退室のコールバックは、再生・同期の状態に影響するものだけをここで扱う
-    /// （StudentJoined / StudentPresenceChanged / SelfLeftRoom / TeacherLeftRoom）。
+    /// （StudentPresenceChanged / SelfLeftRoom / TeacherLeftRoom）。
     /// 表示用の在室ステータスは ConnectionStatusObserver が別に公開しており、
     /// 同じ Photon コールバックを両者が独立に受け取る（呼ばれる順序は保証されない）。
     /// </summary>
@@ -60,7 +60,6 @@ namespace Assets.Scripts.Infrastructure
         private readonly Subject<AutoKeyChangeState> _autoKeyChangeReceived = new();
         private readonly Subject<PianoNote> _loopKeyReceived = new();
         private readonly Subject<PianoNote> _playbackBatonReceived = new();
-        private readonly Subject<Unit> _studentJoined = new();
         private readonly Subject<bool> _studentPresenceChanged = new();
         private readonly Subject<Unit> _selfLeftRoom = new();
         private readonly Subject<Unit> _teacherLeftRoom = new();
@@ -79,9 +78,6 @@ namespace Assets.Scripts.Infrastructure
 
         /// <summary>再生権限の委譲（バトン）。受け取った側が次の音源側としてこのキーから再生を引き継ぐ。</summary>
         public Observable<PianoNote> PlaybackBatonReceived => _playbackBatonReceived;
-
-        /// <summary>生徒が後から入室した（状態の再送が必要になった）ことを通知する。</summary>
-        public Observable<Unit> StudentJoined => _studentJoined;
 
         /// <summary>生徒の在室状態の変化（入室で true、退室時は残員から判定）。</summary>
         public Observable<bool> StudentPresenceChanged => _studentPresenceChanged;
@@ -103,7 +99,6 @@ namespace Assets.Scripts.Infrastructure
             if (!AppMode.IsTeacher) return;
 
             _studentPresenceChanged.OnNext(true);
-            _studentJoined.OnNext(Unit.Default);
         }
 
         public override void OnPlayerLeftRoom(Player otherPlayer)
@@ -303,7 +298,6 @@ namespace Assets.Scripts.Infrastructure
             _autoKeyChangeReceived.Dispose();
             _loopKeyReceived.Dispose();
             _playbackBatonReceived.Dispose();
-            _studentJoined.Dispose();
             _studentPresenceChanged.Dispose();
             _selfLeftRoom.Dispose();
             _teacherLeftRoom.Dispose();

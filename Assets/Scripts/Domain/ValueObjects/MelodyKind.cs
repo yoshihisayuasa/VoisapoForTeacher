@@ -1,5 +1,6 @@
 using Assets.Scripts.Domain.Modules;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Assets.Scripts.Domain.ValueObjects
 {
@@ -50,14 +51,7 @@ namespace Assets.Scripts.Domain.ValueObjects
         /// </summary>
         public static MelodyKind Parse(string savedName)
         {
-            foreach (var kind in All)
-            {
-                if (kind.SavedName == savedName)
-                {
-                    return kind;
-                }
-            }
-            return Standard;
+            return All.FirstOrDefault(kind => kind.SavedName == savedName) ?? Standard;
         }
 
         /// <summary>
