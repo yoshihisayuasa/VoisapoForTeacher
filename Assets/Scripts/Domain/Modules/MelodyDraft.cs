@@ -15,7 +15,6 @@ namespace Assets.Scripts.Domain.Modules
     {
         // コード音は「取り消しは入力の逆順」のため入力順で保持する。
         private readonly List<PianoNote> _chordEntries = new();
-        private int _chordBeats = 1;
         private readonly List<DraftNote> _melodyNotes = new();
 
         // List をそのまま返すと IReadOnlyList からダウンキャストして書き換えられるため、
@@ -25,7 +24,7 @@ namespace Assets.Scripts.Domain.Modules
         /// <summary>表示用スロット（高い音から順・不足分は null）。保持中のコード音から毎回組み立てる。</summary>
         public IReadOnlyList<DraftNote> ChordNotes => BuildChordSlots();
 
-        public int ChordBeats => _chordBeats;
+        public int ChordBeats { get; private set; } = 1;
 
         public MelodyDraft()
         {
@@ -37,7 +36,7 @@ namespace Assets.Scripts.Domain.Modules
         /// <summary>
         /// 使用済みステップ数。コード延長分の矢印と、メロディ音符（延長の矢印含む）を合算する。
         /// </summary>
-        private int UsedSteps => (_chordBeats - 1) + _melodyNotes.Sum(n => n.Beats);
+        private int UsedSteps => (ChordBeats - 1) + _melodyNotes.Sum(n => n.Beats);
 
         private bool CanAddStep => UsedSteps < MaxMelodySteps;
 
@@ -48,16 +47,17 @@ namespace Assets.Scripts.Domain.Modules
 
         /// <summary>
         /// 鍵盤入力を1音追加する。コードが未完成ならコード音、完成済みならメロディ音として扱う。
+        /// メロディ欄がいっぱいなら何もしない。
         /// </summary>
         public void AddNote(PianoNote key)
         {
             if (!IsChordComplete)
             {
-                AddChordEntry(key);
+                _chordEntries.Add(key);
             }
-            else
+            else if (CanAddStep)
             {
-                AddMelodyNote(new DraftNote(key));
+                _melodyNotes.Add(new DraftNote(key));
             }
         }
 
@@ -70,43 +70,19 @@ namespace Assets.Scripts.Domain.Modules
             {
                 ShrinkLastStep();
             }
-            else if (_chordBeats > 1)
+            else if (ChordBeats > 1)
             {
-                ShrinkChord();
+                ChordBeats--;
             }
-            else
+            else if (_chordEntries.Count > 0)
             {
-                RemoveLastChordEntry();
+                _chordEntries.RemoveAt(_chordEntries.Count - 1);
             }
         }
 
         // ── コード操作 ──────────────────────────────────────────────────────
 
         public bool HasAnyInput => _chordEntries.Count > 0;
-
-        private void ExtendChord()
-        {
-            _chordBeats++;
-        }
-
-        private void ShrinkChord()
-        {
-            _chordBeats--;
-        }
-
-        private void AddChordEntry(PianoNote key)
-        {
-            _chordEntries.Add(key);
-        }
-
-        private void RemoveLastChordEntry()
-        {
-            if (_chordEntries.Count == 0)
-            {
-                return;
-            }
-            _chordEntries.RemoveAt(_chordEntries.Count - 1);
-        }
 
         private IReadOnlyList<DraftNote> BuildChordSlots()
         {
@@ -119,30 +95,12 @@ namespace Assets.Scripts.Domain.Modules
             return slots;
         }
 
-        // ── メロディ操作 ─────────────────────────────────────────────────────
-
-        private void AddMelodyNote(DraftNote note)
-        {
-            if (CanAddStep)
-            {
-                _melodyNotes.Add(note);
-            }
-        }
-
-        private void ExtendLastMelodyNote()
-        {
-            _melodyNotes[^1] = _melodyNotes[^1].Extend();
-        }
-
-        private void RemoveLastMelodyNote()
-        {
-            _melodyNotes.RemoveAt(_melodyNotes.Count - 1);
-        }
+        // ── 複合操作 ─────────────────────────────────────────────────────────
 
         public void ClearAll()
         {
             _chordEntries.Clear();
-            _chordBeats = 1;
+            ChordBeats = 1;
             _melodyNotes.Clear();
         }
 
@@ -156,17 +114,15 @@ namespace Assets.Scripts.Domain.Modules
             // 取り消したとき、表示の一番下（最も低い音）から消えるよう、音高の高い順に入力する。
             foreach (var interval in template.Chord.Intervals.OrderByDescending(i => i))
             {
-                AddChordEntry(root + interval);
+                _chordEntries.Add(root + interval);
             }
-            _chordBeats = template.Chord.Beats;
+            ChordBeats = template.Chord.Beats;
 
             foreach (var note in template.Notes)
             {
                 _melodyNotes.Add(new DraftNote(root + note.Interval, note.Beats));
             }
         }
-
-        // ── 複合操作 ─────────────────────────────────────────────────────────
 
         public bool CanExtend => IsChordComplete && CanAddStep;
 
@@ -176,8 +132,14 @@ namespace Assets.Scripts.Domain.Modules
             {
                 return;
             }
-            if (_melodyNotes.Count == 0) ExtendChord();
-            else ExtendLastMelodyNote();
+            if (_melodyNotes.Count == 0)
+            {
+                ChordBeats++;
+            }
+            else
+            {
+                _melodyNotes[^1] = _melodyNotes[^1].Extend();
+            }
         }
 
         // メロディが1音以上あるときだけ DeleteLast から呼ばれる。
@@ -189,7 +151,7 @@ namespace Assets.Scripts.Domain.Modules
             }
             else
             {
-                RemoveLastMelodyNote();
+                _melodyNotes.RemoveAt(_melodyNotes.Count - 1);
             }
         }
 
@@ -216,7 +178,7 @@ namespace Assets.Scripts.Domain.Modules
                 .Select(n => n - root)
                 .ToList();
 
-            var chord = new Chord(chordIntervals, _chordBeats);
+            var chord = new Chord(chordIntervals, ChordBeats);
 
             var notes = _melodyNotes
                 .Select(n => n.ToNote(root))
