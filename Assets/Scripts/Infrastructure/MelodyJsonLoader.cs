@@ -19,15 +19,16 @@ namespace Assets.Scripts.Infrastructure
         /// メロディエントリリストを読み込む。フォーマットの新旧はファイル名で判別する。
         /// 新フォーマットは fileName、旧フォーマットは legacyFileName に保存されている前提。
         /// 旧フォーマットしか無ければ新フォーマットへ移行して書き出す。
+        /// seedName は、組み込みメロディ（シード）の Resources での名前。
         /// 新フォーマットが壊れていて1件も読めなければ、無かったものとして作り直す。
         /// ほかのソフトがつかんでいるなどでファイルを開けなければ、作り直さずに空を返す。
         /// 中身は無事かもしれず、作り直すと自作メロディを上書きしてしまうため。
         /// </summary>
-        public static List<SavedMelody> LoadFromJsonResource(string fileName, string legacyFileName)
+        public static List<SavedMelody> LoadFromJsonResource(string fileName, string legacyFileName, string seedName)
         {
             try
             {
-                return LoadOrCreate(fileName, legacyFileName);
+                return LoadOrCreate(fileName, legacyFileName, seedName);
             }
             catch (Exception ex)
             {
@@ -47,7 +48,7 @@ namespace Assets.Scripts.Infrastructure
 
         // ── プライベートヘルパー ──────────────────────────────────────
 
-        private static List<SavedMelody> LoadOrCreate(string fileName, string legacyFileName)
+        private static List<SavedMelody> LoadOrCreate(string fileName, string legacyFileName, string seedName)
         {
             string path = GetPersistentPath(fileName);
             Debug.Log($"Persistent Path: {path}");
@@ -72,7 +73,7 @@ namespace Assets.Scripts.Infrastructure
             {
                 Debug.Log("旧フォーマットを検出。自動マイグレーションを実行します。");
                 var legacy = LegacyMelodyMigration.Parse(File.ReadAllText(legacyPath));
-                var migrated = MergeLegacyWithSeed(legacy, fileName);
+                var migrated = MergeLegacyWithSeed(legacy, seedName);
                 TrySave(path, SerializeNew(migrated));
                 Debug.Log($"マイグレーション完了: {migrated.Count} 曲");
                 return migrated;
@@ -80,7 +81,7 @@ namespace Assets.Scripts.Infrastructure
 
             // 3. どちらも無い初回起動はシード（Resources）から生成する。
             // シードを読めなければ書き出さない（空の保存データを残さない）。
-            var builtIns = LoadSeedBuiltIns(fileName);
+            var builtIns = LoadSeedBuiltIns(seedName);
             if (builtIns.Count > 0)
             {
                 TrySave(path, SerializeNew(builtIns));
@@ -157,9 +158,9 @@ namespace Assets.Scripts.Infrastructure
         /// 旧フォーマットを移行する。シードの組み込みメロディ（削除フラグ付き）を土台に、
         /// 旧データの自作メロディをすべて追加してマージする。
         /// </summary>
-        private static List<SavedMelody> MergeLegacyWithSeed(IReadOnlyList<Melody> legacy, string fileName)
+        private static List<SavedMelody> MergeLegacyWithSeed(IReadOnlyList<Melody> legacy, string seedName)
         {
-            var builtIns = LoadSeedBuiltIns(fileName);
+            var builtIns = LoadSeedBuiltIns(seedName);
             var merged = new List<SavedMelody>(builtIns);
 
             var usedNames = builtIns.Select(e => e.Melody.Name).ToHashSet();
@@ -183,12 +184,12 @@ namespace Assets.Scripts.Infrastructure
         }
 
         // シード（Resources）の組み込みメロディを読み込む。組み込みの削除フラグはシードJSONが持つ。
-        private static List<SavedMelody> LoadSeedBuiltIns(string fileName)
+        private static List<SavedMelody> LoadSeedBuiltIns(string seedName)
         {
-            var textAsset = Resources.Load<TextAsset>(fileName);
+            var textAsset = Resources.Load<TextAsset>(seedName);
             if (textAsset == null)
             {
-                Debug.LogError($"シードJSONのロードに失敗: {fileName}");
+                Debug.LogError($"シードJSONのロードに失敗: {seedName}");
                 return new List<SavedMelody>();
             }
             return MelodyJsonConverter.ToSavedMelodies(textAsset.text, "シードJSON");

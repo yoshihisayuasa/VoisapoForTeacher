@@ -24,6 +24,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
         private const string _jsonFileName = "savedata3";
         private const string _legacyJsonFileName = "savedata2";
+        private const string _seedResourceName = "savedata3";
 
         private readonly List<SavedMelody> _melodies = new();
 
@@ -52,7 +53,7 @@ namespace Assets.Scripts.UI.MelodyUI
                 return;
             }
 
-            _melodies.AddRange(MelodyJsonLoader.LoadFromJsonResource(_jsonFileName, _legacyJsonFileName));
+            _melodies.AddRange(MelodyJsonLoader.LoadFromJsonResource(_jsonFileName, _legacyJsonFileName, _seedResourceName));
         }
 
         private Melody FindDefaultMelody()
