@@ -1,7 +1,7 @@
+using Assets.Scripts.UI.Modal;
 using R3;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityScreenNavigator.Runtime.Core.Modal;
 
 namespace Assets.Scripts.UI.MelodyCreate
 {
@@ -24,7 +24,7 @@ namespace Assets.Scripts.UI.MelodyCreate
 
         private void OpenNameInputModal()
         {
-            ModalContainer.Find("ModalContainer").Push(NameInputModalResourcePath, true);
+            MainModalContainer.Current.Push(NameInputModalResourcePath, true);
         }
 
         private void RefreshSaveButton()

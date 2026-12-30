@@ -1,5 +1,5 @@
+using Assets.Scripts.UI.Modal;
 using UnityEngine;
-using UnityScreenNavigator.Runtime.Core.Modal;
 
 namespace Assets.Scripts.UI
 {
@@ -10,7 +10,7 @@ namespace Assets.Scripts.UI
 
         public void OnClick()
         {
-            ModalContainer.Find("ModalContainer").Push(_settingsModalResourcePath, true);
+            MainModalContainer.Current.Push(_settingsModalResourcePath, true);
         }
     }
 }

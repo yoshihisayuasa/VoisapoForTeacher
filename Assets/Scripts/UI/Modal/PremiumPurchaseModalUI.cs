@@ -48,7 +48,7 @@ namespace Assets.Scripts.UI.Modal
         /// </summary>
         public static void Show()
         {
-            var container = ModalContainer.Find("ModalContainer");
+            var container = MainModalContainer.Current;
             if (container.IsInTransition || container.Modals.ContainsKey(ModalId))
             {
                 return;

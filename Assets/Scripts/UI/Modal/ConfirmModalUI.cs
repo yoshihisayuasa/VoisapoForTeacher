@@ -16,8 +16,6 @@ namespace Assets.Scripts.UI.Modal
         private const string ResourcePath =
             "Prefab/UnityScreenNavigator/Modal/pfb_ui_modal_confirm";
 
-        private const string ContainerName = "ModalContainer";
-
         /// <summary>本文左右の余白（px）。本文の希望幅に加えてウィンドウ幅を決める。</summary>
         private const float HorizontalPadding = 64f;
 
@@ -64,7 +62,7 @@ namespace Assets.Scripts.UI.Modal
         // 遷移アニメーション中に Push すると ModalContainer が例外を投げるため、空くまで待つ。
         private static async UniTaskVoid ShowAsync(Action<ConfirmModalUI> setup)
         {
-            var container = ModalContainer.Find(ContainerName);
+            var container = MainModalContainer.Current;
             await UniTask.WaitWhile(() => container.IsInTransition);
 
             await container.Push(ResourcePath, true, onLoad: x =>
