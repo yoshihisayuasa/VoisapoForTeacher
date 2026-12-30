@@ -33,10 +33,7 @@ namespace Assets.Scripts.Infrastructure
             try
             {
                 var data = JsonUtility.FromJson<EntitlementData>(File.ReadAllText(path));
-                if (data.ExpiresAtUtcTicks <= 0)
-                {
-                    return Entitlement.Free;
-                }
+                // 未課金は 0 で保存してあり、期限切れと同じ扱いになる。
                 return Entitlement.PremiumUntil(new DateTimeOffset(data.ExpiresAtUtcTicks, TimeSpan.Zero));
             }
             catch (Exception ex)

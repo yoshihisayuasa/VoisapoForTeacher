@@ -16,9 +16,9 @@ namespace Assets.Scripts.UI
         private CanvasGroup _canvasGroup;
         private RectTransform _dragRoot;
         private Button _button;
+        private Transform _currentSlot;
 
         public SavedMelody Entry { get; private set; }
-        public Transform CurrentSlot { get; private set; }
 
         public void Initialize(SavedMelody entry, MelodyListBuilder builder, Transform slot)
         {
@@ -59,24 +59,14 @@ namespace Assets.Scripts.UI
         }
 
         /// <summary>
+        /// 受け取り先（枠・ゴミ箱）のない場所で離したら元の枠へ戻す。受け取り先があれば、その OnDrop に任せる。
         /// pointerEnter は Canvas 外でドロップすると null になる
         /// </summary>
         public void OnEndDrag(PointerEventData eventData)
         {
             _canvasGroup.blocksRaycasts = true;
-            if (eventData.pointerEnter == null)
-            {
-                ResetToDragStart();
-                return;
-            }
-
-            if (eventData.pointerEnter.GetComponentInParent<MelodyTrashDropZone>() != null)
-            {
-                return;
-            }
-
-            var slot = eventData.pointerEnter.GetComponentInParent<MelodyDropSlot>();
-            if (slot == null)
+            var pointed = eventData.pointerEnter;
+            if (pointed == null || pointed.GetComponentInParent<IDropHandler>() == null)
             {
                 ResetToDragStart();
             }
@@ -84,12 +74,12 @@ namespace Assets.Scripts.UI
 
         public void ResetToDragStart()
         {
-            SetSlot(CurrentSlot);
+            SetSlot(_currentSlot);
         }
 
         public void SetSlot(Transform slot)
         {
-            CurrentSlot = slot;
+            _currentSlot = slot;
             transform.SetParent(slot, false);
             _rectTransform.anchoredPosition = Vector2.zero;
             _rectTransform.localRotation = Quaternion.identity;

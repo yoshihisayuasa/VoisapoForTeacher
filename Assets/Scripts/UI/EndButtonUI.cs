@@ -8,7 +8,6 @@ namespace Assets.Scripts.UI
     public sealed class EndButtonUI : MonoBehaviour
     {
         [SerializeField] private Button _button;
-        [SerializeField] private string _roomIdSceneName = "RoomID";
 
         private void Start()
         {
@@ -25,7 +24,7 @@ namespace Assets.Scripts.UI
             AutoKeyChangeManager.Instance.SetState(AutoKeyChangeState.None);
 
             PersistentRegistry.DestroyAll();
-            SceneManager.LoadScene(_roomIdSceneName);
+            SceneManager.LoadScene(SceneNames.RoomId);
         }
     }
 }

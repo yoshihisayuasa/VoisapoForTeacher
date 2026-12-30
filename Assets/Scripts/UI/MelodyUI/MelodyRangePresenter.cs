@@ -24,7 +24,7 @@ namespace Assets.Scripts.UI.MelodyUI
         public void EnsureVisible(PianoController piano, Melody melody)
         {
             var rootKey = piano.SelectedKey;
-            if (rootKey == null || !melody.IsPlayableAt(rootKey, piano.KeyCount))
+            if (!melody.IsPlayableAt(rootKey, piano.KeyCount))
             {
                 return;
             }

@@ -5,22 +5,13 @@ namespace Assets.Scripts.UI.Piano
 {
     /// <summary>
     /// キーボードによる鍵盤操作（選択移動・選択中鍵盤の再生／離鍵）。
-    /// 先生ビルドにのみ存在し、生徒ビルドではAwakeで自身を破棄する。
-    /// メロディ作成シーンでは名前入力とショートカットが衝突するため、このコンポーネントは
-    /// DontDestroyOnLoad されないシーンローカルなオブジェクトに配置し、TeacherMain シーンに
-    /// のみ存在させる（シーン遷移で自然に破棄・再生成され、判定コードを持たない）。
+    /// 先生専用なので、生徒アプリに含まれない TeacherMain シーンにのみ配置する。
+    /// メロディ作成シーンでは名前入力とショートカットが衝突するため、DontDestroyOnLoad されない
+    /// シーンローカルなオブジェクトに置く（シーン遷移で自然に破棄・再生成され、判定コードを持たない）。
     /// </summary>
     public sealed class PianoKeyboardInput : MonoBehaviour
     {
         private bool _isHolding;
-
-        private void Awake()
-        {
-            if (!AppMode.IsTeacher)
-            {
-                Destroy(this);
-            }
-        }
 
         private void Update()
         {
@@ -35,7 +26,6 @@ namespace Assets.Scripts.UI.Piano
             if (kb.gKey.wasPressedThisFrame || kb.semicolonKey.wasPressedThisFrame) piano.MoveSelection(6);
 
             var selected = piano.SelectedKey;
-            if (selected == null) return;
 
             // 離したかどうかは、離した瞬間ではなく「もう押されていないか」で見る。
             // 押したまま別のウィンドウへ移ったときは、離した瞬間を拾えず、押しっぱなしの扱いになってしまう。

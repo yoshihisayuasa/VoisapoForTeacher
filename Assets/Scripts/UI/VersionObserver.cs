@@ -1,9 +1,9 @@
+using Assets.Scripts.Domain.StaticValues;
 using Assets.Scripts.Domain.ValueObjects;
 using Photon.Pun;
 using Photon.Realtime;
 using R3;
 using System.Linq;
-using UnityEngine;
 
 namespace Assets.Scripts.UI
 {
@@ -17,12 +17,6 @@ namespace Assets.Scripts.UI
         /// <summary>各クライアントが自分のアプリバージョンを公開するプロパティキー。</summary>
         public const string VersionKey = "appVersion";
 
-        [SerializeField]
-        [Tooltip("これ未満の相手バージョンなら警告する")]
-        private string _minRequiredVersion = "1.0.0";
-
-        private AppVersion _minRequired;
-
         private readonly Subject<bool> _onPeerVersionOutdated = new();
 
         /// <summary>
@@ -33,11 +27,6 @@ namespace Assets.Scripts.UI
         public Observable<bool> OnPeerVersionOutdated =>
             Observable.Defer(() => PhotonNetwork.PlayerListOthers.Select(IsOutdated).ToObservable())
                 .Concat(_onPeerVersionOutdated);
-
-        private void Awake()
-        {
-            _minRequired = new AppVersion(_minRequiredVersion);
-        }
 
         private void OnDestroy()
         {
@@ -71,7 +60,7 @@ namespace Assets.Scripts.UI
                 return true;
             if (!AppVersion.TryCreate(raw.ToString(), out var peerVersion))
                 return true;
-            return _minRequired.IsNewerThan(peerVersion);
+            return LessonRules.MinimumPeerVersion.IsNewerThan(peerVersion);
         }
     }
 }

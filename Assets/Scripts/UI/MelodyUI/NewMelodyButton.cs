@@ -14,7 +14,6 @@ namespace Assets.Scripts.UI.MelodyUI
             japanese: $"メロディは{MelodyListRules.MaxMelodies}個まで保存できます。新しく作るには、使わないメロディを削除してください。",
             english: $"You can save up to {MelodyListRules.MaxMelodies} melodies. To create a new one, please delete a melody you no longer use.");
 
-        [SerializeField] private string _melodyCreateSceneName = "MelodyCreate";
         [SerializeField] private PremiumGateButton _gate;
 
         private void Start()
@@ -26,7 +25,7 @@ namespace Assets.Scripts.UI.MelodyUI
         {
             // 作り終えてから保存を断ると作業が無駄になるため、作成画面へ移る前に確かめる。
             MelodyManager.Instance.GateAdd(
-                onAllowed: () => MelodyManager.Instance.NavigateToMelodyCreate(_melodyCreateSceneName),
+                onAllowed: MelodyManager.Instance.NavigateToMelodyCreate,
                 onFull: () => ConfirmModalUI.Show(ListFullBody.ForCurrentLanguage()));
         }
     }

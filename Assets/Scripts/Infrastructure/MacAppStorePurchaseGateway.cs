@@ -200,9 +200,8 @@ namespace Assets.Scripts.Infrastructure
                 latest = Later(latest, ExpirationOf(order));
             }
 
-            return latest == DateTimeOffset.MinValue
-                ? Entitlement.Free
-                : Entitlement.PremiumUntil(latest);
+            // 有効な取引がなければ MinValue のままで、未課金と同じ扱いになる。
+            return Entitlement.PremiumUntil(latest);
         }
 
         private static DateTimeOffset ExpirationOf(Order order)
@@ -234,13 +233,8 @@ namespace Assets.Scripts.Infrastructure
                 return DateTimeOffset.MinValue;
             }
 
-            // 期限は Unity IAP が UTC で返す。期限が無い（取れない）ときは DateTime.MinValue。
-            var expiresAt = subscription.GetExpireDate();
-            if (expiresAt == DateTime.MinValue)
-            {
-                return DateTimeOffset.MinValue;
-            }
-            return new DateTimeOffset(DateTime.SpecifyKind(expiresAt, DateTimeKind.Utc));
+            // 期限は Unity IAP が UTC で返す。期限が無い（取れない）ときは DateTime.MinValue で、期限切れと同じ扱いになる。
+            return new DateTimeOffset(DateTime.SpecifyKind(subscription.GetExpireDate(), DateTimeKind.Utc));
         }
 
         private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b)

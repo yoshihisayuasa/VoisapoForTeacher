@@ -6,23 +6,13 @@ namespace Assets.Scripts.UI.MelodyUI
 {
     /// <summary>
     /// 選択鍵盤（根音）・選択メロディの変更に合わせて、再生可能範囲のハイライトを鍵盤へ反映する。
-    /// 範囲ハイライトは演奏画面の先生専用機能のため、このコンポーネントは TeacherMain シーンに
-    /// のみ配置し、生徒ビルドでは Awake で自身を破棄する（PianoKeyboardInput と同じパターン）。
+    /// 範囲ハイライトは演奏画面の先生専用機能のため、このコンポーネントは
+    /// 生徒アプリに含まれない TeacherMain シーンにのみ配置する。
     /// メロディ作成シーンには存在しないため、作成画面ではハイライトされない。
     /// </summary>
     public sealed class MelodyRangeHighlightBinder : MonoBehaviour
     {
         private readonly MelodyRangePresenter _rangePresenter = new();
-
-        private void Awake()
-        {
-            if (!AppMode.IsTeacher)
-            {
-                // Destroy の実行はフレーム末のため、先に無効化して Start（購読開始）を走らせない。
-                enabled = false;
-                Destroy(this);
-            }
-        }
 
         private void Start()
         {

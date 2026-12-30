@@ -170,9 +170,8 @@ namespace Assets.Scripts.Infrastructure
                 }
             }
 
-            return latest == DateTimeOffset.MinValue
-                ? Entitlement.Free
-                : Entitlement.PremiumUntil(latest);
+            // 有効なライセンスがなければ MinValue のままで、未課金と同じ扱いになる。
+            return Entitlement.PremiumUntil(latest);
         }
 
         /// <summary>SkuStoreId は "9NBLGGH4TNMP/0010" のようにアドオンのストア ID から始まる。</summary>

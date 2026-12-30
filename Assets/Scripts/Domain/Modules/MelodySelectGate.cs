@@ -6,13 +6,13 @@ namespace Assets.Scripts.Domain.Modules
 {
     /// <summary>
     /// メロディ選択のゲート。可否はメロディの由来によって変わるため、
-    /// 判断そのものは <see cref="SavedMelody"/> に委ねる。
+    /// 判断そのものは <see cref="Melody"/> に委ねる。
     /// </summary>
     public sealed class MelodySelectGate : IPremiumGate
     {
-        private readonly SavedMelody _melody;
+        private readonly Melody _melody;
 
-        public MelodySelectGate(SavedMelody melody)
+        public MelodySelectGate(Melody melody)
         {
             _melody = melody;
         }

@@ -138,15 +138,9 @@ namespace Assets.Scripts.UI
 
         private void Awake()
         {
-            // 重複で破棄されるときも OnDestroy で片付けるため、判定より先に作る
             _playback = new PhrasePlayback(this, _playbackSource, _recordedPhrase, _capturingCount);
             _micPermission = MicrophonePermissionFactory.Create();
             _capture = new MicrophoneCapture(RecordingDevicePreference.Recall(), _micPermission);
-            if (Instance != null && Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
             Instance = this;
         }
 

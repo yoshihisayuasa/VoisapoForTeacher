@@ -56,7 +56,10 @@ namespace Assets.Scripts.UI.Piano
         /// </summary>
         public void Stop(PianoNote key)
         {
-            StopCore(key, setPlayedColor: false);
+            _playingKeys.Remove(key);
+            _coloredKeys.Remove(key);
+            StopKeySound(key);
+            GetKeyUI(key).SetKeyVisual(false);
         }
 
         /// <summary>
@@ -64,7 +67,9 @@ namespace Assets.Scripts.UI.Piano
         /// </summary>
         public void StopAndMarkPlayed(PianoNote key)
         {
-            StopCore(key, setPlayedColor: true);
+            _playingKeys.Remove(key);
+            StopKeySound(key);
+            MarkPlayed(key);
         }
 
         /// <summary>
@@ -76,22 +81,6 @@ namespace Assets.Scripts.UI.Piano
             GetKeyUI(key).SetKeyVisual(true);
         }
 
-        private void StopCore(PianoNote key, bool setPlayedColor)
-        {
-            _playingKeys.Remove(key);
-            if (setPlayedColor)
-            {
-                _coloredKeys.Add(key);
-            }
-            else
-            {
-                _coloredKeys.Remove(key);
-            }
-            var keyUI = GetKeyUI(key);
-            keyUI.StopSound(BPMManager.Instance.KeyFadeOutSeconds);
-            keyUI.SetKeyVisual(setPlayedColor);
-        }
-
         /// <summary>
         /// 再生中の全鍵盤を停止する。
         /// setKeyVisual が true なら「演奏済み」色も含めて全色をリセットし、
@@ -99,19 +88,10 @@ namespace Assets.Scripts.UI.Piano
         /// </summary>
         public void StopAllKeys(bool setKeyVisual)
         {
-            float fadeOut = BPMManager.Instance.KeyFadeOutSeconds;
             foreach (var key in _playingKeys)
             {
-                var keyUI = GetKeyUI(key);
-                keyUI.StopSound(fadeOut);
-                if (setKeyVisual)
-                {
-                    keyUI.SetKeyVisual(false);
-                }
-                else
-                {
-                    MarkPlayed(key);
-                }
+                StopKeySound(key);
+                MarkPlayed(key);
             }
             _playingKeys.Clear();
 

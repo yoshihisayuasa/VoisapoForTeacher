@@ -22,10 +22,9 @@ namespace Assets.Scripts.UI.MelodyCreate
 
         public static MelodyCreateManager Instance { get; private set; }
 
-        [SerializeField] private string _mainSceneName = "TeacherMain";
         [SerializeField] private DraftMelodyPlayer _draftMelodyPlayer;
 
-        private MelodyDraft _draft;
+        private readonly MelodyDraft _draft = new();
 
         private readonly Subject<Unit> _draftChanged = new();
         public Observable<Unit> DraftChanged => _draftChanged;
@@ -39,13 +38,7 @@ namespace Assets.Scripts.UI.MelodyCreate
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
-            {
-                Destroy(gameObject);
-                return;
-            }
             Instance = this;
-            _draft = new MelodyDraft();
         }
 
         /// <summary>
@@ -86,21 +79,11 @@ namespace Assets.Scripts.UI.MelodyCreate
 
         public void Preview()
         {
-            if (!_draft.CanPreview)
-            {
-                return;
-            }
             _draftMelodyPlayer.Play(_draft.Build(string.Empty), _draft.Root);
         }
 
         public void SaveWithName(string name)
         {
-            if (!_draft.CanPreview)
-            {
-                Debug.LogWarning("メロディが無効です: 和音3音・メロディ1音以上が必要です");
-                return;
-            }
-
             if (MelodyManager.Instance.ContainsMelodyWithName(name))
             {
                 var body = new LocalizedMessage(
@@ -131,7 +114,7 @@ namespace Assets.Scripts.UI.MelodyCreate
         private void LoadMainScene()
         {
             MelodyPlayer.Instance.StopMelodyAndReset();
-            SceneManager.LoadScene(_mainSceneName);
+            SceneManager.LoadScene(SceneNames.TeacherMain);
         }
     }
 }

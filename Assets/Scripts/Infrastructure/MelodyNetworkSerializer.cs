@@ -24,10 +24,6 @@ namespace Assets.Scripts.Infrastructure
         public static bool TryDeserialize(string json, out Melody melody)
         {
             melody = null;
-            if (string.IsNullOrEmpty(json))
-            {
-                return false;
-            }
 
             try
             {

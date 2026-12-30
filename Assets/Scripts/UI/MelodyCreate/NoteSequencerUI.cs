@@ -24,8 +24,6 @@ namespace Assets.Scripts.UI.MelodyCreate
         [SerializeField] private Button _deleteButton;
         [SerializeField] private Button _clearButton;
 
-        private static int MelodyBoxCount => MelodyDraft.MaxMelodySteps;
-
         private readonly List<NoteBoxUI> _chordBoxes = new();
         private readonly List<NoteBoxUI> _melodyBoxes = new();
 
@@ -73,7 +71,7 @@ namespace Assets.Scripts.UI.MelodyCreate
 
         private void InitMelodyBoxes()
         {
-            for (int i = 0; i < MelodyBoxCount; i++)
+            for (int i = 0; i < MelodyDraft.MaxMelodySteps; i++)
             {
                 var box = CreateBox(_noteContainer);
                 _melodyBoxes.Add(box);
@@ -111,23 +109,22 @@ namespace Assets.Scripts.UI.MelodyCreate
         {
             int index = 0;
 
-            for (int b = 1; b < chordBeats && index < MelodyBoxCount; b++)
+            for (int b = 1; b < chordBeats; b++)
             {
                 _melodyBoxes[index++].ShowArrow();
             }
 
             foreach (var note in melodyNotes)
             {
-                if (index >= MelodyBoxCount) break;
                 _melodyBoxes[index++].SetEntry(note);
 
-                for (int b = 1; b < note.Beats && index < MelodyBoxCount; b++)
+                for (int b = 1; b < note.Beats; b++)
                 {
                     _melodyBoxes[index++].ShowArrow();
                 }
             }
 
-            while (index < MelodyBoxCount)
+            while (index < _melodyBoxes.Count)
             {
                 _melodyBoxes[index++].SetEntry(null);
             }

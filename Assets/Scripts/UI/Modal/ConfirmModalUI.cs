@@ -38,10 +38,6 @@ namespace Assets.Scripts.UI.Modal
         private Action _onConfirm;
         private Action _onCancel;
 
-        private Vector2 _baseWindowSize;
-        private Vector2 _baseBodySize;
-        private float _baseFontSize;
-
         /// <summary>
         /// 確認モーダルを表示する。onCancel が null のときは OK のみ（情報表示）になる。
         /// 別のモーダルの表示中に呼ばれた場合は、その遷移が終わってから表示する。
@@ -94,7 +90,7 @@ namespace Assets.Scripts.UI.Modal
             _cancelButton.gameObject.SetActive(false);
 
             float topMargin = -_bodyRect.anchoredPosition.y;
-            _baseWindowSize.y = _baseBodySize.y + topMargin * 2f;
+            _window.sizeDelta = new Vector2(_window.sizeDelta.x, _bodyRect.sizeDelta.y + topMargin * 2f);
         }
 
         /// <summary>
@@ -104,9 +100,8 @@ namespace Assets.Scripts.UI.Modal
         /// </summary>
         private void ResizeToBody(string body)
         {
-            // 寸法は基準フォントサイズで測る。縮小が残っていると測定結果が前回の表示に左右される。
-            _bodyText.enableAutoSizing = false;
-            _bodyText.fontSize = _baseFontSize;
+            var baseWindowSize = _window.sizeDelta;
+            var baseBodySize = _bodyRect.sizeDelta;
 
             var maximumWidth = _container.rect.width * MaximumWidthRatio;
 
@@ -123,23 +118,16 @@ namespace Assets.Scripts.UI.Modal
             var bodyHeight = _bodyText.GetPreferredValues(body, bodyWidth, 0f).y;
 
             var maximumExtraHeight =
-                Mathf.Max(0f, _container.rect.height * MaximumHeightRatio - _baseWindowSize.y);
-            var extraHeight = Mathf.Clamp(bodyHeight - _baseBodySize.y, 0f, maximumExtraHeight);
+                Mathf.Max(0f, _container.rect.height * MaximumHeightRatio - baseWindowSize.y);
+            var extraHeight = Mathf.Clamp(bodyHeight - baseBodySize.y, 0f, maximumExtraHeight);
 
-            _window.sizeDelta = new Vector2(windowWidth, _baseWindowSize.y + extraHeight);
-            _bodyRect.sizeDelta = new Vector2(_baseBodySize.x, _baseBodySize.y + extraHeight);
+            _window.sizeDelta = new Vector2(windowWidth, baseWindowSize.y + extraHeight);
+            _bodyRect.sizeDelta = new Vector2(baseBodySize.x, baseBodySize.y + extraHeight);
 
             // 上限で切り詰めた分は本文を縮めて吸収する。収まっているときは基準サイズのまま表示される。
-            _bodyText.enableAutoSizing = true;
             _bodyText.fontSizeMin = MinimumFontSize;
-            _bodyText.fontSizeMax = _baseFontSize;
-        }
-
-        private void Awake()
-        {
-            _baseWindowSize = _window.sizeDelta;
-            _baseBodySize = _bodyRect.sizeDelta;
-            _baseFontSize = _bodyText.fontSize;
+            _bodyText.fontSizeMax = _bodyText.fontSize;
+            _bodyText.enableAutoSizing = true;
         }
 
         /// <summary>

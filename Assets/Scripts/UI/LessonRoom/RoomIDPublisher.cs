@@ -26,7 +26,6 @@ namespace Assets.Scripts.UI.LessonRoom
         [SerializeField] private TMP_Text _roomIdText;
         [SerializeField] private Button _inPersonStartButton;
         [SerializeField] private Button _onlineStartButton;
-        private readonly string _nextSceneName = "TeacherMain";
         [SerializeField] private PhotonRoomCreator _photonRoomCreator;
 
         // 発行が終わったときに作る。オンラインの開始ボタンは発行が終わるまで押せないので、
@@ -75,13 +74,13 @@ namespace Assets.Scripts.UI.LessonRoom
             await _photonRoomCreator.AbandonAsync();
 
             LessonModeHolder.Set(new InPersonLesson());
-            SceneManager.LoadScene(_nextSceneName);
+            SceneManager.LoadScene(SceneNames.TeacherMain);
         }
 
         private void OnOnlineStartClicked()
         {
             LessonModeHolder.Set(_onlineLesson);
-            SceneManager.LoadScene(_nextSceneName);
+            SceneManager.LoadScene(SceneNames.TeacherMain);
         }
     }
 }

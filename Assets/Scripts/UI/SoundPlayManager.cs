@@ -42,7 +42,9 @@ namespace Assets.Scripts.UI
         /// </summary>
         public void SetTeacherIntent(bool value)
         {
-            ApplyTeacherIntent(value && _studentConnected.Value);
+            _teacherIntent.Value = value && _studentConnected.Value;
+            // 生徒がいれば先生の意図に従い、いなければ先生が鳴らす。
+            SetState(!_studentConnected.Value || _teacherIntent.Value);
         }
 
         /// <summary>
@@ -52,21 +54,7 @@ namespace Assets.Scripts.UI
         public void SetStudentConnected(bool connected)
         {
             _studentConnected.Value = connected;
-            ApplyTeacherIntent(_teacherIntent.Value && connected);
-        }
-
-        private void ApplyTeacherIntent(bool value)
-        {
-            _teacherIntent.Value = value;
-            RecomputeForTeacher();
-        }
-
-        /// <summary>
-        /// 生徒がいれば先生の意図に従い、いなければ先生が鳴らす。
-        /// </summary>
-        private void RecomputeForTeacher()
-        {
-            SetState(!_studentConnected.Value || _teacherIntent.Value);
+            SetTeacherIntent(_teacherIntent.Value);
         }
     }
 }

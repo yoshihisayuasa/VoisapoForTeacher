@@ -5,27 +5,28 @@ using UnityEngine;
 namespace Assets.Scripts.UI
 {
     /// <summary>
-    /// 相手参加者（先生シーンなら生徒、生徒シーンなら先生）の在室状態を
-    /// 常時表示するステータステキスト。文言はシーンごとに SerializeField で差し替える。
-    /// 日本語・英語を一組ずつ持ち、端末の言語設定で出し分ける。
+    /// 先生の画面で、生徒の在室状態を常時表示するステータステキスト。
     /// </summary>
     public sealed class ParticipantStatusUI : MonoBehaviour
     {
+        private static readonly LocalizedMessage WaitingText = new(
+            japanese: "相手の参加を待っています",
+            english: "Waiting for the student");
+
+        private static readonly LocalizedMessage LoggedInText = new(
+            japanese: "相手がログインしました",
+            english: "The student has logged in");
+
+        private static readonly LocalizedMessage LoggedOutText = new(
+            japanese: "相手がログアウトしました",
+            english: "The student has logged out");
+
+        private static readonly LocalizedMessage SelfDisconnectedText = new(
+            japanese: "ログアウトしました",
+            english: "You have logged out");
+
         [SerializeField] private TMP_Text _statusText;
         [SerializeField] private ConnectionStatusObserver _observer;
-
-        [SerializeField] private string _waitingTextJapanese = "相手の参加を待っています";
-        [SerializeField] private string _waitingTextEnglish = "Waiting for the other participant";
-
-        [SerializeField] private string _loggedInTextJapanese = "相手がログインしました";
-        [SerializeField] private string _loggedInTextEnglish = "The other participant has logged in";
-
-        [SerializeField] private string _loggedOutTextJapanese = "相手がログアウトしました";
-        [SerializeField] private string _loggedOutTextEnglish = "The other participant has logged out";
-
-        [SerializeField] private string _selfDisconnectedTextJapanese = "ログアウトしました";
-        [SerializeField] private string _selfDisconnectedTextEnglish = "You have logged out";
-
         [SerializeField] private Color _loggedInColor = Color.blue;
 
         private Color _defaultColor;
@@ -33,24 +34,24 @@ namespace Assets.Scripts.UI
         private void Start()
         {
             _defaultColor = _statusText.color;
-            Show(_waitingTextJapanese, _waitingTextEnglish, _defaultColor);
+            Show(WaitingText, _defaultColor);
 
             _observer.OnParticipantJoined
-                .Subscribe(_ => Show(_loggedInTextJapanese, _loggedInTextEnglish, _loggedInColor))
+                .Subscribe(_ => Show(LoggedInText, _loggedInColor))
                 .AddTo(this);
 
             _observer.OnParticipantLeft
-                .Subscribe(_ => Show(_loggedOutTextJapanese, _loggedOutTextEnglish, _defaultColor))
+                .Subscribe(_ => Show(LoggedOutText, _defaultColor))
                 .AddTo(this);
 
             _observer.OnSelfDisconnected
-                .Subscribe(_ => Show(_selfDisconnectedTextJapanese, _selfDisconnectedTextEnglish, _defaultColor))
+                .Subscribe(_ => Show(SelfDisconnectedText, _defaultColor))
                 .AddTo(this);
         }
 
-        private void Show(string japanese, string english, Color color)
+        private void Show(LocalizedMessage message, Color color)
         {
-            _statusText.text = new LocalizedMessage(japanese, english).ForCurrentLanguage();
+            _statusText.text = message.ForCurrentLanguage();
             _statusText.color = color;
         }
     }

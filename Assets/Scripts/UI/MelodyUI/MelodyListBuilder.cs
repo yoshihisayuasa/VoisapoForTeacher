@@ -81,9 +81,9 @@ namespace Assets.Scripts.UI
                 btn.GetComponentInChildren<TMP_Text>().text = entry.Melody.Name;
 
                 // 自作メロディの選択はプレミアム限定。組み込みメロディは無料のまま選べる。
-                // どちらになるかは entry 自身が判断する。
+                // どちらになるかはメロディ自身が判断する。
                 btn.GetComponent<PremiumGateButton>().Bind(
-                    new MelodySelectGate(entry),
+                    new MelodySelectGate(entry.Melody),
                     () => manager.SetCurrentMelody(entry.Melody));
             }
         }
@@ -107,14 +107,6 @@ namespace Assets.Scripts.UI
 
         public void HandleDrop(DraggableMelodyButton item, int targetIndex)
         {
-            int sourceIndex = GetSlotIndex(item.CurrentSlot);
-
-            if (targetIndex == sourceIndex)
-            {
-                item.ResetToDragStart();
-                return;
-            }
-
             VacateSlot(targetIndex);
 
             item.SetSlot(_positionSlots[targetIndex]);
