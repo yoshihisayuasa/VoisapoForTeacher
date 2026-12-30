@@ -3214,6 +3214,7 @@ GameObject:
   - component: {fileID: 7837180706157788290}
   - component: {fileID: 4993470444775762338}
   - component: {fileID: 6554682127359599235}
+  - component: {fileID: 8185933453706036509}
   m_Layer: 0
   m_Name: pfb_ui_modal_settings_teacher
   m_TagString: Untagged
@@ -3308,10 +3309,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf8744b3b8befe14da08a9da26465730, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.SettingsUI
-  _recordingDeviceDropdown: {fileID: 1228149220685300808}
-  _soundSourceDropdown: {fileID: 262993507141404753}
   _pianoScaleSlider: {fileID: 3665054097195576930}
   _closeButton: {fileID: 9102582938984568392}
+--- !u!114 &8185933453706036509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5687472065562744594}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 327664fdb3414169906d0bf2f4caebf3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.TeacherSettingsUI
+  _recordingDeviceDropdown: {fileID: 1228149220685300808}
+  _soundSourceDropdown: {fileID: 262993507141404753}
 --- !u!1 &6600686123124684844
 GameObject:
   m_ObjectHideFlags: 0
