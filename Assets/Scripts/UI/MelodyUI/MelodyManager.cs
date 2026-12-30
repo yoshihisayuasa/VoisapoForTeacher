@@ -177,7 +177,6 @@ namespace Assets.Scripts.UI.MelodyUI
             _leavingForMelodyCreate.OnNext(Unit.Default);
             CurrentMelody = null;
             AutoKeyChangeManager.Instance.SetState(AutoKeyChangeState.None);
-            EarphoneModeManager.Instance.SetMode(false);
             SceneManager.LoadScene(SceneNames.MelodyCreate);
         }
 
