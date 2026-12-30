@@ -317,6 +317,8 @@ namespace Assets.Scripts.UI.MelodyUI
             var rootKey = _playingRoot;
             if (!melody.IsPlayableAt(rootKey, piano.KeyCount))
             {
+                // 終わりを通知しないと、何も鳴らしていないのに再生中（IsPlaying）のまま残る。
+                FinishMelody();
                 yield break;
             }
 
