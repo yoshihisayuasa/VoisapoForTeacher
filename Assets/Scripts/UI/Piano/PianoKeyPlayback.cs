@@ -91,7 +91,14 @@ namespace Assets.Scripts.UI.Piano
             foreach (var key in _playingKeys)
             {
                 StopKeySound(key);
-                MarkPlayed(key);
+                if (setKeyVisual)
+                {
+                    _keys[key].SetKeyVisual(false);
+                }
+                else
+                {
+                    MarkPlayed(key);
+                }
             }
             _playingKeys.Clear();
 

@@ -107,9 +107,17 @@ namespace Assets.Scripts.UI
 
         public void HandleDrop(DraggableMelodyButton item, int targetIndex)
         {
+            var targetSlot = _positionSlots[targetIndex];
+            if (item.IsFrom(targetSlot))
+            {
+                // 並びは変わらないので、保存しない。
+                item.ResetToDragStart();
+                return;
+            }
+
             VacateSlot(targetIndex);
 
-            item.SetSlot(_positionSlots[targetIndex]);
+            item.SetSlot(targetSlot);
             MelodyManager.Instance.SaveAllMelodies(onFailed: ShowSaveFailed);
         }
 

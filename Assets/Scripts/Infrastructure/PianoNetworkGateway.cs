@@ -120,6 +120,12 @@ namespace Assets.Scripts.Infrastructure
 
         public void SendMelodySelection(Melody melody)
         {
+            // 対面レッスンなどルームにいないときは、送らないデータを作らない。
+            if (!PhotonNetwork.InRoom)
+            {
+                return;
+            }
+
             RaiseAsTeacher(EventCode.MelodySelection, MelodyNetworkSerializer.Serialize(melody));
         }
 
@@ -140,6 +146,11 @@ namespace Assets.Scripts.Infrastructure
 
         public void SendKeyDown(PianoNote note)
         {
+            if (!PhotonNetwork.InRoom)
+            {
+                return;
+            }
+
             _performanceNumber++;
             RaiseAsTeacher(EventCode.KeyDown, WithPerformanceNumber(note));
         }

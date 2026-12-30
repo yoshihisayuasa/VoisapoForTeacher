@@ -72,6 +72,12 @@ namespace Assets.Scripts.UI
             }
         }
 
+        /// <summary>ドラッグを始める前に slot に入っていたか。</summary>
+        public bool IsFrom(Transform slot)
+        {
+            return _currentSlot == slot;
+        }
+
         public void ResetToDragStart()
         {
             SetSlot(_currentSlot);
