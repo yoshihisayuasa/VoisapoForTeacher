@@ -112,7 +112,7 @@ namespace Assets.Scripts.UI.Piano
         /// <summary>
         /// 既定の根音を選ぶのは先生だけ。生徒の選択は先生の押下受信でのみ決まるため、
         /// ここで選ぶと誰も弾いていないのに C4 がハイライトされたまま起動してしまう。
-        /// 生徒は最初の受信まで未選択（SelectedKey は null）で、購読側もそれを許容している。
+        /// 生徒は最初の受信まで未選択（SelectedKey は null）。
         /// </summary>
         private void Start()
         {
@@ -248,7 +248,7 @@ namespace Assets.Scripts.UI.Piano
         /// 順序は「確定してから通知」（_rootKeyPressed と同じ規約）。SelectedKey の実体は
         /// _highlighter が持つため、先に確定させないと購読者が古い根音で計算してしまう。
         /// 購読者はイベント引数ではなく SelectedKey を読み直す（例：MelodyRangePresenter は
-        /// シーン入場時・メロディ変更時にも同じメソッドで現在状態から作り直すため）。
+        /// メロディ変更時にも同じメソッドで現在状態から作り直すため）。
         /// </summary>
         public void SelectKey(PianoNote key)
         {

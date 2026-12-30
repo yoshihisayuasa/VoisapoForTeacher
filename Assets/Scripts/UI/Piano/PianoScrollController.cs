@@ -25,7 +25,6 @@ public sealed class PianoScrollController : MonoBehaviour, IPointerDownHandler, 
         octaveDownButton.onClick.AddListener(() => ScrollByKeys(-12));
 
         yield return null;
-        Canvas.ForceUpdateCanvases();
         UpdateViewRect();
     }
 

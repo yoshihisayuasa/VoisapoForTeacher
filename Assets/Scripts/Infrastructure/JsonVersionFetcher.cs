@@ -37,7 +37,7 @@ namespace Assets.Scripts.Infrastructure
                 if (!AppVersion.TryCreate(data.StoreVersion(), out var storeVersion))
                 {
                     Debug.LogWarning($"[VersionCheck] JSON のバージョンが未設定または不正: '{data.StoreVersion()}'");
-                    return VersionCheckResult.FetchFailed;
+                    return VersionCheckResult.NoUpdate;
                 }
 
                 var currentVersion = CurrentAppVersion.Value;
@@ -48,7 +48,7 @@ namespace Assets.Scripts.Infrastructure
             catch (Exception ex)
             {
                 Debug.LogWarning($"[VersionCheck] 取得失敗: {_jsonUrl} ({ex.Message})");
-                return VersionCheckResult.FetchFailed;
+                return VersionCheckResult.NoUpdate;
             }
         }
 

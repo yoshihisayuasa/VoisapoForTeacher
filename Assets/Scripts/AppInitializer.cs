@@ -8,6 +8,9 @@ public sealed class AppInitializer : MonoBehaviour
 {
     [SerializeField] private int _targetFrameRate = 60;
 
+    // Unity は起動した直後にも OnApplicationPause(false) を呼ぶ。止まっていたところからの再開と見分けるために持つ。
+    private bool _isPaused;
+
     private void Awake()
     {
         QualitySettings.vSyncCount = 0;
@@ -23,11 +26,16 @@ public sealed class AppInitializer : MonoBehaviour
     {
         if (pauseStatus)
         {
+            _isPaused = true;
             SavePreferences();
             return;
         }
 
-        RecoverAudioOutput();
+        if (_isPaused)
+        {
+            _isPaused = false;
+            RecoverAudioOutput();
+        }
     }
 
     /// <summary>
@@ -48,7 +56,7 @@ public sealed class AppInitializer : MonoBehaviour
     /// </summary>
     private static void RecoverAudioOutput()
     {
-#if UNITY_ANDROID || UNITY_EDITOR
+#if UNITY_ANDROID
         AudioSettings.Reset(AudioSettings.GetConfiguration());
 #endif
     }

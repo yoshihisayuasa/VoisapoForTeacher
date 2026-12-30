@@ -79,7 +79,7 @@ namespace Assets.Scripts.Infrastructure
         /// <summary>再生権限の委譲（バトン）。受け取った側が次の音源側としてこのキーから再生を引き継ぐ。</summary>
         public Observable<PianoNote> PlaybackBatonReceived => _playbackBatonReceived;
 
-        /// <summary>生徒の在室状態の変化（入室で true、退室時は残員から判定）。</summary>
+        /// <summary>生徒の在室状態の変化（入室で true、退室で false）。先生側でだけ購読する。</summary>
         public Observable<bool> StudentPresenceChanged => _studentPresenceChanged;
 
         /// <summary>自分がルームから出た（自発ログアウト・回線切断の両方）。ルーム由来の状態が無効になったことを意味する。</summary>
@@ -96,8 +96,6 @@ namespace Assets.Scripts.Infrastructure
 
         public override void OnPlayerEnteredRoom(Player newPlayer)
         {
-            if (!AppMode.IsTeacher) return;
-
             _studentPresenceChanged.OnNext(true);
         }
 
@@ -109,7 +107,7 @@ namespace Assets.Scripts.Infrastructure
                 return;
             }
 
-            _studentPresenceChanged.OnNext(HasConnectedStudent);
+            _studentPresenceChanged.OnNext(false);
         }
 
         // ルームにいる間に接続が切れたときも、Photon がこれを呼ぶ。

@@ -18,14 +18,11 @@ namespace Assets.Scripts.UI.MelodyUI
         {
             var piano = PianoController.Instance;
 
-            // 鍵盤は DontDestroyOnLoad で生き続けるため、シーン入場時に
-            // 現在の選択・メロディで表示を作り直す（前回離脱時に消してある）。
-            RefreshHighlight(piano);
-
             piano.OnSelectionChangedAsObservable
                 .Subscribe(_ => RefreshHighlight(piano))
                 .AddTo(this);
 
+            // 画面に入ったときの最初の表示も、MelodyListBuilder がメロディを選んだときのこの通知で作る。
             MelodyManager.Instance.MelodyChanged
                 .Subscribe(_ => RefreshHighlight(piano))
                 .AddTo(this);

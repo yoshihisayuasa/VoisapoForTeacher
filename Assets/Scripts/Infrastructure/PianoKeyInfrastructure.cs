@@ -37,7 +37,8 @@ namespace Assets.Scripts.Infrastructure
 
         public void StopSound(float fadeOutDuration)
         {
-            if (_fadeOutCts != null)
+            // すでにフェード中か、鳴っていない。相手側で音を鳴らしている間は、鳴らしていない鍵盤にも呼ばれる。
+            if (_fadeOutCts != null || !_audioSource.isPlaying)
             {
                 return;
             }
@@ -60,7 +61,6 @@ namespace Assets.Scripts.Infrastructure
                 await UniTask.Yield(PlayerLoopTiming.Update, token);//次のフレームまで待機
             }
 
-            _audioSource.volume = 0f;
             _audioSource.Stop();
             _fadeOutCts.Dispose();
             _fadeOutCts = null;

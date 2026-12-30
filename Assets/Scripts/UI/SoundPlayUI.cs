@@ -62,7 +62,7 @@ namespace Assets.Scripts.UI
 
         private void SyncToggle(bool isOn)
         {
-            _toggle.isOn = isOn;
+            _toggle.SetIsOnWithoutNotify(isOn);
             UpdateVisual();
         }
 

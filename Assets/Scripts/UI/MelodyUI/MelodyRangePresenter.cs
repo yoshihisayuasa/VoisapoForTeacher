@@ -13,7 +13,7 @@ namespace Assets.Scripts.UI.MelodyUI
         public void RefreshHighlight(PianoController piano, Melody melody)
         {
             var rootKey = piano.SelectedKey;
-            if (rootKey == null || !melody.CanHighlightAt(rootKey, piano.KeyCount))
+            if (!melody.CanHighlightAt(rootKey, piano.KeyCount))
             {
                 piano.ClearHighlight();
                 return;
