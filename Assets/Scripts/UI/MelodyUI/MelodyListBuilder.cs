@@ -74,7 +74,7 @@ namespace Assets.Scripts.UI
 
                 var btn = Instantiate(_buttonPrefab, parent);
 
-                // 位置・回転・スケールのリセットは Initialize 内の SetSlot が行う。
+                // 位置のリセットは Initialize 内の SetSlot が行う。
                 var reorderItem = btn.GetComponent<DraggableMelodyButton>();
                 reorderItem.Initialize(entry, this, parent);
 

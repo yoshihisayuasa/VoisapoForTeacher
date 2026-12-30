@@ -155,7 +155,6 @@ namespace Assets.Scripts.UI.Piano
         /// </summary>
         public void MoveSelection(int delta)
         {
-            Debug.Assert(SelectedKey != null, "SelectedKey is null");
             SelectKey(SelectedKey.MovedBy(delta, KeyCount));
         }
 

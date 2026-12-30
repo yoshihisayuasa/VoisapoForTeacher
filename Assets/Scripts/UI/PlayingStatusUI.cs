@@ -19,7 +19,6 @@ namespace Assets.Scripts.UI
 
         private void Start()
         {
-            _statusText.text = "Playing on teacher side";
             _statusText.color = AppColors.TeacherSide;
             _statusText.gameObject.SetActive(false);
 

@@ -82,8 +82,6 @@ namespace Assets.Scripts.UI
             _currentSlot = slot;
             transform.SetParent(slot, false);
             _rectTransform.anchoredPosition = Vector2.zero;
-            _rectTransform.localRotation = Quaternion.identity;
-            _rectTransform.localScale = Vector3.one;
             Entry.SetPosition(_builder.GetSlotIndex(slot));
         }
     }

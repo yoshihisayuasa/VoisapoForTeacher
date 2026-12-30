@@ -20,7 +20,7 @@ namespace Assets.Scripts.Infrastructure
         private AudioClip _buffer;
 
         // 開いたときにつながっていたマイクの一覧。抜き差しがあったかを見分けるために持つ。
-        private string[] _devicesAtOpen = System.Array.Empty<string>();
+        private string[] _devicesAtOpen;
 
         // 切り出しの終わりの位置。開いている間は今の書き込み位置、閉じたあとは閉じた時点の位置。
         // 開く前は起点が作られないので呼ばれない。
