@@ -75,13 +75,20 @@ namespace Assets.Scripts.Infrastructure
                     continue;
                 }
 
-                // 旧フォーマットは和音とメロディを1本の配列に並べて持つ。先頭 Chord.Length 音が和音で、拍数 0 がメロディの終わり。
+                // 旧フォーマットは和音とメロディを1本の配列に並べて持つ。先頭 Chord.Length 音が和音。
                 var chordIntervals = noteArr.Take(Chord.Length).Select(value => new Interval(value)).ToList();
-                var notes = noteArr
-                    .Zip(beatArr ?? Array.Empty<int>(), (interval, beats) => new Note(new Interval(interval), beats))
-                    .Skip(Chord.Length)
-                    .TakeWhile(note => note.Beats != 0)
-                    .ToList();
+
+                // 残りがメロディ。拍数が 0 か、拍数のデータが足りないところで終わる。
+                var notes = new List<Note>();
+                for (int j = Chord.Length; j < noteArr.Length; j++)
+                {
+                    int beats = (beatArr != null && j < beatArr.Length) ? beatArr[j] : 0;
+                    if (beats == 0)
+                    {
+                        break;
+                    }
+                    notes.Add(new Note(new Interval(noteArr[j]), beats));
+                }
 
                 var chord = new Chord(chordIntervals, LegacyChordBeats);
                 // 旧フォーマットは種別を持たない。組み込み（Single / Major Code）は MergeLegacyWithSeed で

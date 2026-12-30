@@ -108,7 +108,9 @@ public sealed class PianoScrollController : MonoBehaviour, IPointerDownHandler, 
         }
 
         float viewRectWidth = Mathf.Clamp01(viewportWidth / contentWidth) * miniMapWidth;
-        float pos = Mathf.Clamp01(pianoScrollRect.horizontalNormalizedPosition) * (miniMapWidth - viewRectWidth);
+        float posRange = miniMapWidth - viewRectWidth;
+        float normalized = Mathf.Clamp01(pianoScrollRect.horizontalNormalizedPosition);
+        float pos = normalized * posRange;
 
         miniMapViewRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, viewRectWidth);
         miniMapViewRect.anchoredPosition = new Vector2(pos, miniMapViewRect.anchoredPosition.y);

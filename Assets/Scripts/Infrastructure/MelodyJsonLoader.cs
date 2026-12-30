@@ -176,6 +176,7 @@ namespace Assets.Scripts.Infrastructure
                 // 旧フォーマットは一意性を保証しないので、重なるときは番号を付ける。弾くと、自作メロディが消えてしまう。
                 string name = MelodyListRules.ToUnusedName(melody.Name, usedNames);
                 usedNames.Add(name);
+                // シードの位置は 0 からの連番なので、今の件数が次の空き位置になる。
                 merged.Add(new SavedMelody(melody.WithName(name), merged.Count));
             }
             return merged;
