@@ -582,7 +582,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 9
 --- !u!1 &97329418
 GameObject:
   m_ObjectHideFlags: 0
@@ -797,7 +796,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 4
 --- !u!1 &163866614
 GameObject:
   m_ObjectHideFlags: 0
@@ -961,7 +959,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 17
 --- !u!1 &177508671
 GameObject:
   m_ObjectHideFlags: 0
@@ -1748,7 +1745,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 12
 --- !u!1 &350723811
 GameObject:
   m_ObjectHideFlags: 0
@@ -1837,7 +1833,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 26
 --- !u!1 &352536841
 GameObject:
   m_ObjectHideFlags: 0
@@ -2354,7 +2349,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 0
 --- !u!1 &447696017
 GameObject:
   m_ObjectHideFlags: 0
@@ -2443,7 +2437,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 23
 --- !u!1 &450142767
 GameObject:
   m_ObjectHideFlags: 0
@@ -3191,7 +3184,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 24
 --- !u!1001 &582352852
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3697,7 +3689,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 10
 --- !u!224 &602490585 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 9008306001989273675, guid: 07406441a45b1e34a8e2a496a12d60c5, type: 3}
@@ -4428,7 +4419,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 5
 --- !u!1 &733772012
 GameObject:
   m_ObjectHideFlags: 0
@@ -4741,7 +4731,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 22
 --- !u!1 &845313679
 GameObject:
   m_ObjectHideFlags: 0
@@ -4830,7 +4819,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 15
 --- !u!1 &864489661
 GameObject:
   m_ObjectHideFlags: 0
@@ -5071,7 +5059,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 20
 --- !u!1 &910089216
 GameObject:
   m_ObjectHideFlags: 0
@@ -6129,7 +6116,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 1
 --- !u!1 &1147503450
 GameObject:
   m_ObjectHideFlags: 0
@@ -6686,7 +6672,6 @@ GameObject:
   m_Component:
   - component: {fileID: 1226294179}
   - component: {fileID: 1226294183}
-  - component: {fileID: 1226294180}
   - component: {fileID: 1226294184}
   - component: {fileID: 1226294185}
   m_Layer: 0
@@ -6715,18 +6700,6 @@ RectTransform:
   m_AnchoredPosition: {x: 960, y: 540}
   m_SizeDelta: {x: 100, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1226294180
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1226294178}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e1d8fd1e991a10045be414bd7544596c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.Piano.PianoKeyInputUI
 --- !u!222 &1226294183
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -7434,7 +7407,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 7
 --- !u!1 &1356809015
 GameObject:
   m_ObjectHideFlags: 0
@@ -7523,7 +7495,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 6
 --- !u!1 &1368151901
 GameObject:
   m_ObjectHideFlags: 0
@@ -7870,7 +7841,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 19
 --- !u!1 &1458625781
 GameObject:
   m_ObjectHideFlags: 0
@@ -8001,7 +7971,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 3
 --- !u!1 &1495360864
 GameObject:
   m_ObjectHideFlags: 0
@@ -8090,7 +8059,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 18
 --- !u!1 &1508099860
 GameObject:
   m_ObjectHideFlags: 0
@@ -8404,7 +8372,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 16
 --- !u!1 &1551121442
 GameObject:
   m_ObjectHideFlags: 0
@@ -8720,7 +8687,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 11
 --- !u!1 &1589422043
 GameObject:
   m_ObjectHideFlags: 0
@@ -9051,7 +9017,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 14
 --- !u!1 &1630067379
 GameObject:
   m_ObjectHideFlags: 0
@@ -9140,7 +9105,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 13
 --- !u!1 &1637814614
 GameObject:
   m_ObjectHideFlags: 0
@@ -9534,7 +9498,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 21
 --- !u!1 &1700010546
 GameObject:
   m_ObjectHideFlags: 0
@@ -10567,7 +10530,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 3
 --- !u!1 &1936249490
 GameObject:
   m_ObjectHideFlags: 0
@@ -11053,7 +11015,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 7
 --- !u!1 &2045183677
 GameObject:
   m_ObjectHideFlags: 0
@@ -11294,7 +11255,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d4799dcd5cc2c84a81662630b4ecca6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyDropSlot
-  _slotIndex: 25
 --- !u!1001 &567557797959902275
 PrefabInstance:
   m_ObjectHideFlags: 0
