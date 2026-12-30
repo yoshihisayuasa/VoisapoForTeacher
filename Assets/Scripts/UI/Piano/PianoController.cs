@@ -1,7 +1,6 @@
 using R3;
 using Assets.Scripts.Domain.ValueObjects;
 using Assets.Scripts.Infrastructure;
-using Assets.Scripts.UI;
 using Cysharp.Threading.Tasks;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,19 +24,19 @@ namespace Assets.Scripts.UI.Piano
         private Dictionary<PianoNote, PianoKeyUI> _keyDict;
 
         // キーボード操作・受信など、ポインタ以外からの押下／離鍵を注入するストリーム。
-        private Subject<PianoNote> _keyClicks;
-        private Subject<PianoNote> _keyUps;
+        private readonly Subject<PianoNote> _keyClicks = new();
+        private readonly Subject<PianoNote> _keyUps = new();
 
         // 根音(SelectedKey)として確定した押下を外部へ通知するストリーム。
-        private Subject<PianoNote> _rootKeyPressed;
+        private readonly Subject<PianoNote> _rootKeyPressed = new();
 
         // 選択鍵盤（根音）の変更を外部へ通知するストリーム。発火点は SelectKey のみ。
-        private Subject<PianoNote> _selectionChanged;
+        private readonly Subject<PianoNote> _selectionChanged = new();
 
-        // 外部公開する鍵盤イベント（押下確定・離鍵・選択変更）。Awake で組み立てる。
-        public Observable<PianoNote> OnRootKeyPressedAsObservable { get; private set; }
+        // 外部公開する鍵盤イベント（押下確定・離鍵・選択変更）。離鍵だけは入力元が先生と生徒で違うので、Awake で組み立てる。
+        public Observable<PianoNote> OnRootKeyPressedAsObservable => _rootKeyPressed;
         public Observable<PianoNote> OnAnyKeyUpAsObservable { get; private set; }
-        public Observable<PianoNote> OnSelectionChangedAsObservable { get; private set; }
+        public Observable<PianoNote> OnSelectionChangedAsObservable => _selectionChanged;
 
         [SerializeField]
         [Tooltip("ピアノ鍵盤を含む ScrollRect (水平スクロール)")] private ScrollRect _scrollRect;
@@ -69,15 +68,9 @@ namespace Assets.Scripts.UI.Piano
             _highlighter = new PianoKeyHighlighter(_keyDict);
             _playback = new PianoKeyPlayback(_keyDict);
 
-            _keyClicks        = new Subject<PianoNote>();
-            _keyUps           = new Subject<PianoNote>();
-            _rootKeyPressed   = new Subject<PianoNote>();
-            _selectionChanged = new Subject<PianoNote>();
-
             // 鍵盤のポインタ入力検知（PianoKeyInputUI）は先生・生徒どちらのビルドにも存在する。
             var keyInputs = _pianoKeys
                 .Select(k => k.GetComponent<PianoKeyInputUI>())
-                .Where(k => k != null)
                 .ToList();
 
             Observable<PianoNote> pointerDowns  = keyInputs.Select(k => k.OnClickKeyAsObservable).Merge();
@@ -96,9 +89,7 @@ namespace Assets.Scripts.UI.Piano
                 _rootKeyPressed.OnNext(note);
             }).AddTo(this);
 
-            OnRootKeyPressedAsObservable   = _rootKeyPressed;
-            OnAnyKeyUpAsObservable         = AppMode.IsTeacher ? pointerUps.Merge(_keyUps) : _keyUps;
-            OnSelectionChangedAsObservable = _selectionChanged;
+            OnAnyKeyUpAsObservable = AppMode.IsTeacher ? pointerUps.Merge(_keyUps) : _keyUps;
 
             // 先生はマウスホバーで根音を移動できる（キーボード操作＝MoveSelectionと対称）。
             // 選択への追従（ハイライト更新等）は OnSelectionChanged の購読側が行う。
@@ -111,8 +102,8 @@ namespace Assets.Scripts.UI.Piano
             // 生徒は鍵盤を押している間だけ、その鍵盤の音をローカルで鳴らす（ハイライト無し）。
             if (!AppMode.IsTeacher)
             {
-                pointerDowns.Subscribe(PlayKeySound).AddTo(this);
-                pointerUps.Subscribe(StopKeySound).AddTo(this);
+                pointerDowns.Subscribe(_playback.PlayKeySound).AddTo(this);
+                pointerUps.Subscribe(_playback.StopKeySound).AddTo(this);
             }
 
             // ネットワーク送信はインフラ層（PianoNetworkGateway）が公開ストリームを購読して行う。
@@ -155,23 +146,12 @@ namespace Assets.Scripts.UI.Piano
                     keyRT);
         }
 
-        /// <summary>
-        /// シングルトン重複検知で Awake を早期 return した場合、_highlighter が未初期化のため nullチェックが必要
-        /// </summary>
-        private void OnDisable()
-        {
-            _highlighter?.Deselect();
-        }
-
-        /// <summary>
-        /// // シングルトン重複検知で Awake を早期 return した場合、Subject が未初期化のため nullチェックが必要
-        /// </summary>
         private void OnDestroy()
         {
-            _keyClicks?.Dispose();
-            _keyUps?.Dispose();
-            _rootKeyPressed?.Dispose();
-            _selectionChanged?.Dispose();
+            _keyClicks.Dispose();
+            _keyUps.Dispose();
+            _rootKeyPressed.Dispose();
+            _selectionChanged.Dispose();
         }
 
         /// <summary>
@@ -212,22 +192,6 @@ namespace Assets.Scripts.UI.Piano
         public void Play(PianoNote pressedKey, bool isPlaySound)
         {
             _playback.Play(pressedKey, isPlaySound);
-        }
-
-        /// <summary>
-        /// 指定鍵盤の音だけを鳴らす（視覚変化なし）。生徒が鍵盤を押している間の単音演奏用。
-        /// </summary>
-        public void PlayKeySound(PianoNote note)
-        {
-            _playback.PlayKeySound(note);
-        }
-
-        /// <summary>
-        /// 指定鍵盤の音だけをフェードアウト停止する（視覚変化なし）。生徒が鍵盤を離したとき用。
-        /// </summary>
-        public void StopKeySound(PianoNote note)
-        {
-            _playback.StopKeySound(note);
         }
 
         /// <summary>

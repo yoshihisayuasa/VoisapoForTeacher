@@ -30,13 +30,6 @@ namespace Assets.Scripts.UI.Piano
             GetKeyUI(_selectedKey).Select();
         }
 
-        public void Deselect()
-        {
-            if (_selectedKey == null) return;
-            GetKeyUI(_selectedKey).Deselect();
-            _selectedKey = null;
-        }
-
         public void SetHighlight(PianoKeyRange range)
         {
             ClearHighlight();
