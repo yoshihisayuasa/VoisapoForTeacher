@@ -159,8 +159,6 @@ namespace Assets.Scripts.UI.LessonRoom
 
         public override void OnCreatedRoom()
         {
-            var props = new Hashtable { { "isNewTeacher", true } };
-            PhotonNetwork.CurrentRoom.SetCustomProperties(props);
             _onRoomCreated.OnNext(_pendingRoomId);
         }
 
