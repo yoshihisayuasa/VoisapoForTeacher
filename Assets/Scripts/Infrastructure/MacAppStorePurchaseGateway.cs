@@ -6,6 +6,7 @@ using Assets.Scripts.Domain.ValueObjects;
 using Cysharp.Threading.Tasks;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Purchasing;
 // Unity IAP にも Entitlement という型があるため、課金状態はドメインのものを指す。
@@ -189,29 +190,14 @@ namespace Assets.Scripts.Infrastructure
         /// </summary>
         private static Entitlement LatestEntitlementOf(Orders orders)
         {
-            var latest = DateTimeOffset.MinValue;
-            foreach (var order in orders.ConfirmedOrders)
-            {
-                latest = Later(latest, ExpirationOf(order));
-            }
-            // 支払い済みで、まだ完了処理をしていない取引。OnPurchasePending で完了させる。
-            foreach (var order in orders.PendingOrders)
-            {
-                latest = Later(latest, ExpirationOf(order));
-            }
-
-            // 有効な取引がなければ MinValue のままで、未課金と同じ扱いになる。
+            // PendingOrders は支払い済みで、まだ完了処理をしていない取引。OnPurchasePending で完了させる。
+            // 有効な取引がなければ MinValue になり、未課金と同じ扱いになる。
+            var latest = orders.ConfirmedOrders.Concat<Order>(orders.PendingOrders)
+                .SelectMany(order => order.Info.PurchasedProductInfo)
+                .Select(ExpirationOf)
+                .DefaultIfEmpty(DateTimeOffset.MinValue)
+                .Max();
             return Entitlement.PremiumUntil(latest);
-        }
-
-        private static DateTimeOffset ExpirationOf(Order order)
-        {
-            var latest = DateTimeOffset.MinValue;
-            foreach (var product in order.Info.PurchasedProductInfo)
-            {
-                latest = Later(latest, ExpirationOf(product));
-            }
-            return latest;
         }
 
         private static DateTimeOffset ExpirationOf(IPurchasedProductInfo product)
@@ -235,11 +221,6 @@ namespace Assets.Scripts.Infrastructure
 
             // 期限は Unity IAP が UTC で返す。期限が無い（取れない）ときは DateTime.MinValue で、期限切れと同じ扱いになる。
             return new DateTimeOffset(DateTime.SpecifyKind(subscription.GetExpireDate(), DateTimeKind.Utc));
-        }
-
-        private static DateTimeOffset Later(DateTimeOffset a, DateTimeOffset b)
-        {
-            return a > b ? a : b;
         }
 
         // ── 購入・復元 ──────────────────────────────────────────────
