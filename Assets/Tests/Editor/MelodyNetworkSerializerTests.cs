@@ -19,7 +19,7 @@ public sealed class MelodyNetworkSerializerTests
     {
         var chord = new Chord(new List<Interval> { new(0), new(4), new(7) }, 4);
         var notes = new List<Note> { new(new Interval(0), 1), new(new Interval(2), 2) };
-        return Melody.Create("ドレミ", MelodyKind.Single, chord, notes, isProtected: true, isPremiumOnly: true);
+        return new Melody("ドレミ", MelodyKind.Single, chord, notes, isProtected: true, isPremiumOnly: true);
     }
 
     [Test]

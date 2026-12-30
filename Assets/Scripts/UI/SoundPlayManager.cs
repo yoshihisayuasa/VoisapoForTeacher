@@ -11,19 +11,18 @@ namespace Assets.Scripts.UI
     {
         public static SoundPlayManager Instance { get; } = new();
 
-        private bool _isSoundPlay = false;
-        private readonly Subject<bool> _onStateChanged = new();
+        private readonly ReactiveProperty<bool> _isSoundPlay = new(false);
 
-        public bool IsSoundPlay => _isSoundPlay;
-        public Observable<bool> OnStateChanged => _onStateChanged;
+        public bool IsSoundPlay => _isSoundPlay.Value;
+
+        /// <summary>変化したときだけ流す（購読した時点の値は流さない）。</summary>
+        public Observable<bool> OnStateChanged => _isSoundPlay.Skip(1);
 
         // ── 先生専用：再生側の「意図」（トグル選択）と接続相手の有無から実効状態を決める ──
-        private bool _teacherIntent = false;
+        private readonly ReactiveProperty<bool> _teacherIntent = new(false);
         private readonly ReactiveProperty<bool> _studentConnected = new(false);
-        private readonly Subject<bool> _onIntentChanged = new();
 
-        public bool TeacherIntent => _teacherIntent;
-        public Observable<bool> OnIntentChanged => _onIntentChanged;
+        public Observable<bool> TeacherIntent => _teacherIntent;
 
         /// <summary>
         /// 再生側を選べるか。生徒がいなければ鳴らせるのは先生だけなので、選択そのものが成り立たない。
@@ -35,13 +34,7 @@ namespace Assets.Scripts.UI
         /// </summary>
         public void SetState(bool value)
         {
-            if (_isSoundPlay == value)
-            {
-                return;
-            }
-
-            _isSoundPlay = value;
-            _onStateChanged.OnNext(value);
+            _isSoundPlay.Value = value;
         }
 
         /// <summary>
@@ -59,17 +52,12 @@ namespace Assets.Scripts.UI
         public void SetStudentConnected(bool connected)
         {
             _studentConnected.Value = connected;
-            ApplyTeacherIntent(_teacherIntent && connected);
+            ApplyTeacherIntent(_teacherIntent.Value && connected);
         }
 
         private void ApplyTeacherIntent(bool value)
         {
-            if (_teacherIntent != value)
-            {
-                _teacherIntent = value;
-                _onIntentChanged.OnNext(value);
-            }
-
+            _teacherIntent.Value = value;
             RecomputeForTeacher();
         }
 
@@ -78,7 +66,7 @@ namespace Assets.Scripts.UI
         /// </summary>
         private void RecomputeForTeacher()
         {
-            SetState(!_studentConnected.Value || _teacherIntent);
+            SetState(!_studentConnected.Value || _teacherIntent.Value);
         }
     }
 }

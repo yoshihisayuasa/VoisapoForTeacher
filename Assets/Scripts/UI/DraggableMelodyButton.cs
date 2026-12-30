@@ -15,8 +15,6 @@ namespace Assets.Scripts.UI
         private RectTransform _rectTransform;
         private CanvasGroup _canvasGroup;
         private RectTransform _dragRoot;
-        private Transform _dragStartSlot;
-        private int _dragStartIndex;
         private Button _button;
 
         public SavedMelody Entry { get; private set; }
@@ -26,7 +24,6 @@ namespace Assets.Scripts.UI
         {
             Entry = entry;
             _builder = builder;
-            CurrentSlot = slot;
 
             _rectTransform = transform as RectTransform;
             _canvasGroup = GetComponent<CanvasGroup>();
@@ -35,13 +32,11 @@ namespace Assets.Scripts.UI
             var canvas = GetComponentInParent<Canvas>();
             _dragRoot = canvas.transform as RectTransform;
 
-            MelodyManager.Instance.MelodyChanged.Subscribe(OnMelodyChanged).AddTo(this);
+            MelodyManager.Instance.MelodyChanged.Subscribe(UpdateColor).AddTo(this);
             UpdateColor(MelodyManager.Instance.CurrentMelody);
 
-            SetSlot(slot, builder.GetSlotIndex(slot));
+            SetSlot(slot);
         }
-
-        private void OnMelodyChanged(Melody selected) => UpdateColor(selected);
 
         private void UpdateColor(Melody selected)
         {
@@ -50,9 +45,6 @@ namespace Assets.Scripts.UI
 
         public void OnBeginDrag(PointerEventData eventData)
         {
-            _dragStartSlot = CurrentSlot;
-            _dragStartIndex = _builder.GetSlotIndex(CurrentSlot);
-
             _canvasGroup.blocksRaycasts = false;
             transform.SetParent(_dragRoot, true);
         }
@@ -92,28 +84,17 @@ namespace Assets.Scripts.UI
 
         public void ResetToDragStart()
         {
-            if (_dragStartSlot == null) return;
-            SetSlot(_dragStartSlot, _dragStartIndex);
+            SetSlot(CurrentSlot);
         }
 
-        public void SetSlot(Transform slot, int slotIndex)
+        public void SetSlot(Transform slot)
         {
-            if (slot == null) return;
-
             CurrentSlot = slot;
             transform.SetParent(slot, false);
-
-            if (_rectTransform != null)
-            {
-                _rectTransform.anchoredPosition = Vector2.zero;
-                _rectTransform.localRotation = Quaternion.identity;
-                _rectTransform.localScale = Vector3.one;
-            }
-
-            if (Entry != null && slotIndex >= 0)
-            {
-                Entry.SetPosition(slotIndex);
-            }
+            _rectTransform.anchoredPosition = Vector2.zero;
+            _rectTransform.localRotation = Quaternion.identity;
+            _rectTransform.localScale = Vector3.one;
+            Entry.SetPosition(_builder.GetSlotIndex(slot));
         }
     }
 }

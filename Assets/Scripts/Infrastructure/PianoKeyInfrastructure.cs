@@ -11,10 +11,9 @@ namespace Assets.Scripts.Infrastructure
         private readonly AudioSource _audioSource;
         private System.Threading.CancellationTokenSource _fadeOutCts;
 
-        public PianoKeyInfrastructure(AudioSource audioSource, AudioClip audioClip)
+        public PianoKeyInfrastructure(AudioSource audioSource)
         {
             _audioSource = audioSource;
-            _audioSource.clip = audioClip;
         }
 
         public void SwapClip(AudioClip newClip)
@@ -47,22 +46,22 @@ namespace Assets.Scripts.Infrastructure
             // 破棄されたらフェードも止め、破棄後の AudioSource に触らないようにする。
             _fadeOutCts = System.Threading.CancellationTokenSource.CreateLinkedTokenSource(
                 _audioSource.GetCancellationTokenOnDestroy());
-            FadeOutAndStopAsync(_audioSource, fadeOutDuration, _fadeOutCts.Token).Forget();
+            FadeOutAndStopAsync(fadeOutDuration, _fadeOutCts.Token).Forget();
         }
 
-        private async UniTaskVoid FadeOutAndStopAsync(AudioSource source, float duration, System.Threading.CancellationToken token)
+        private async UniTaskVoid FadeOutAndStopAsync(float duration, System.Threading.CancellationToken token)
         {
-            float startVolume = source.volume;
+            float startVolume = _audioSource.volume;
             float time = 0.0f;
             while (time < duration)
             {
-               time += Time.unscaledDeltaTime;
-                source.volume = Mathf.Lerp(startVolume, 0f, Mathf.SmoothStep(0f, 1f, time / duration));
+                time += Time.unscaledDeltaTime;
+                _audioSource.volume = Mathf.Lerp(startVolume, 0f, Mathf.SmoothStep(0f, 1f, time / duration));
                 await UniTask.Yield(PlayerLoopTiming.Update, token);//次のフレームまで待機
             }
 
-            source.volume = 0f;
-            source.Stop();
+            _audioSource.volume = 0f;
+            _audioSource.Stop();
             _fadeOutCts?.Dispose();
             _fadeOutCts = null;
 

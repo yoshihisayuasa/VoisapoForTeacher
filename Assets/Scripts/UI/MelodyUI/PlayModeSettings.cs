@@ -1,38 +1,24 @@
 namespace Assets.Scripts.UI.MelodyUI
 {
     /// <summary>
-    /// 再生時に何を鳴らすか（和音・ピアノ・メトロノーム）の設定。
+    /// 再生時に何を鳴らすか（伴奏・ピアノ）の設定。
     /// </summary>
     public readonly struct PlayModeSettings
     {
-        public bool PlayCode { get; }
+        /// <summary>伴奏（和音とメトロノーム）を鳴らすか。</summary>
+        public bool PlayAccompaniment { get; }
         public bool PlayPiano { get; }
-        public bool PlayMetronome { get; }
 
-        private PlayModeSettings(bool playCode, bool playMetronome, bool playPiano)
+        private PlayModeSettings(bool playAccompaniment, bool playPiano)
         {
-            PlayCode = playCode;
+            PlayAccompaniment = playAccompaniment;
             PlayPiano = playPiano;
-            PlayMetronome = playMetronome;
         }
 
+        /// <summary>先生側ではすべて鳴らす。生徒側では鳴らさないが、イヤホンモードなら伴奏だけ鳴らす。</summary>
         public static PlayModeSettings FromFlags(bool isTeacherSide, bool earphoneOn)
         {
-            if (isTeacherSide)
-            {
-                // 先生側: コード＋メトロノーム＋ピアノ
-                return new PlayModeSettings(true, true, true);
-            }
-            else if (earphoneOn)
-            {
-                // イヤホンモード: コード＋メトロノーム（ピアノなし）
-                return new PlayModeSettings(true, true, false);
-            }
-            else
-            {
-                // 生徒側: すべてオフ
-                return new PlayModeSettings(false, false, false);
-            }
+            return new PlayModeSettings(isTeacherSide || earphoneOn, isTeacherSide);
         }
     }
 }

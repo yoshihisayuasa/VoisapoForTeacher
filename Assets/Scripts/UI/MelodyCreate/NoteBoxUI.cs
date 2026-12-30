@@ -11,29 +11,14 @@ namespace Assets.Scripts.UI.MelodyCreate
     {
         [SerializeField] private TMP_Text _label;
 
-        public DraftNote Entry { get; private set; }
-
-        public void Initialize()
-        {
-            Entry = null;
-            RefreshDisplay();
-        }
-
         public void SetEntry(DraftNote entry)
         {
-            Entry = entry;
-            RefreshDisplay();
+            _label.text = entry?.DisplayText ?? "";
         }
 
         public void ShowArrow()
         {
-            Entry = null;
             _label.text = "→";
-        }
-
-        private void RefreshDisplay()
-        {
-            _label.text = Entry?.DisplayText ?? "";
         }
     }
 }

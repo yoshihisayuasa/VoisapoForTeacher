@@ -55,7 +55,6 @@ namespace Assets.Scripts.Infrastructure
         /// </summary>
         public AudioClip GetClip(PianoNote note)
         {
-            if (_clipDict == null) RebuildDict();
             _clipDict.TryGetValue(note, out var clip);
             return clip;
         }

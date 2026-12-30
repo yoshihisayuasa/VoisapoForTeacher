@@ -1,4 +1,3 @@
-using Assets.Scripts.UI;
 using UnityEngine;
 
 namespace Assets.Scripts.UI.Piano
@@ -31,8 +30,8 @@ namespace Assets.Scripts.UI.Piano
 
             float visualScrollable = visualContentWidth - visualViewportWidth;
 
-            GetKeyEdgesVisual(minKeyRT, content, contentScaleX, out float minLeft, out float minRight);
-            GetKeyEdgesVisual(maxKeyRT, content, contentScaleX, out float maxLeft, out float maxRight);
+            GetKeyEdgesVisual(minKeyRT, content, contentScaleX, out float minLeft, out _);
+            GetKeyEdgesVisual(maxKeyRT, content, contentScaleX, out _, out float maxRight);
 
             float currentLeft = currentNormalized * visualScrollable;
             float currentRight = currentLeft + visualViewportWidth;

@@ -1,5 +1,4 @@
-﻿using Assets.Scripts.UI;
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using Assets.Scripts.Domain.ValueObjects;
 using Assets.Scripts.Infrastructure;
@@ -45,7 +44,7 @@ namespace Assets.Scripts.UI.Piano
             _keyLabelBg = GetComponent<Image>();
             _defaultColor = _keyLabelBg.color;
 
-            _infra = new PianoKeyInfrastructure(_audioSource, null);
+            _infra = new PianoKeyInfrastructure(_audioSource);
         }
 
         public void SetPlayingVisual()

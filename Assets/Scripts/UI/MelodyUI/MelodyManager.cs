@@ -138,7 +138,7 @@ namespace Assets.Scripts.UI.MelodyUI
             MoveOverflowIntoFreeSlot();
             if (CurrentMelody == entry.Melody)
             {
-                SetCurrentMelody(FindDefaultMelody());
+                ResetToDefault();
             }
             SaveAllMelodies(onSaveFailed);
         }

@@ -2,6 +2,7 @@ using Assets.Scripts.Domain.Entities;
 using Assets.Scripts.Domain.ValueObjects;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 
 namespace Assets.Scripts.Infrastructure
@@ -75,52 +76,32 @@ namespace Assets.Scripts.Infrastructure
 
         internal static Melody ToMelody(MelodyData data)
         {
-            var intervals = new List<Interval>();
-            foreach (var v in data.Chord.Intervals)
-            {
-                intervals.Add(new Interval(v));
-            }
+            var intervals = data.Chord.Intervals.Select(v => new Interval(v)).ToList();
             var chord = new Chord(intervals, data.Chord.Beats);
 
-            var notes = new List<Note>();
-            if (data.Notes != null)
-            {
-                foreach (var n in data.Notes)
-                {
-                    notes.Add(new Note(new Interval(n.Interval), n.Beats));
-                }
-            }
+            var notes = data.Notes?.Select(n => new Note(new Interval(n.Interval), n.Beats)).ToList() ?? new List<Note>();
             // 種別はJSONに保存名（文字列）で持つ。名前と種別の対応は MelodyKind が持つ。
-            return Melody.Create(data.Name, MelodyKind.Parse(data.Kind), chord, notes, data.IsProtected, data.IsPremiumOnly);
+            return new Melody(data.Name, MelodyKind.Parse(data.Kind), chord, notes, data.IsProtected, data.IsPremiumOnly);
         }
 
         internal static MelodyData ToData(Melody melody, int position)
         {
-            var chordData = new ChordData
-            {
-                Intervals = new List<int>(),
-                Beats = melody.Chord.Beats
-            };
-            foreach (var interval in melody.Chord.Intervals)
-            {
-                chordData.Intervals.Add(interval.Value);
-            }
-
-            var data = new MelodyData
+            return new MelodyData
             {
                 Name = melody.Name,
                 Position = position,
                 Kind = melody.Kind.SavedName,
                 IsProtected = melody.IsProtected,
                 IsPremiumOnly = melody.IsPremiumOnly,
-                Chord = chordData,
-                Notes = new List<NoteData>()
+                Chord = new ChordData
+                {
+                    Intervals = melody.Chord.Intervals.Select(interval => interval.Value).ToList(),
+                    Beats = melody.Chord.Beats
+                },
+                Notes = melody.Notes
+                    .Select(note => new NoteData { Interval = note.Interval.Value, Beats = note.Beats })
+                    .ToList()
             };
-            foreach (var note in melody.Notes)
-            {
-                data.Notes.Add(new NoteData { Interval = note.Interval.Value, Beats = note.Beats });
-            }
-            return data;
         }
     }
 

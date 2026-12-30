@@ -26,8 +26,6 @@ namespace Assets.Scripts.UI.MelodyCreate
 
         public void Play(Melody melody, PianoNote root)
         {
-            if (melody == null || root == null) return;
-
             PianoController.Instance.SelectKey(root);
             var settings = PlayModeSettings.FromFlags(isTeacherSide: true, earphoneOn: false);
             MelodyPlayer.Instance.PlayMelody(melody, settings);

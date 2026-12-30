@@ -1,9 +1,7 @@
 using Assets.Scripts.Domain.ValueObjects;
-using Assets.Scripts.UI;
 using Assets.Scripts.Domain.Entities;
 using Assets.Scripts.UI.Piano;
 using System.Collections;
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
@@ -39,7 +37,7 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
         {
             foreach (var key in chord.Keys)
             {
-                piano.Play(key, settings.PlayCode);
+                piano.Play(key, settings.PlayAccompaniment);
             }
 
             for (int b = 0; b < chord.Beats; b++)
@@ -59,7 +57,7 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
         /// </summary>
         protected IEnumerator TickBeat(PlayModeSettings settings)
         {
-            if (settings.PlayMetronome)
+            if (settings.PlayAccompaniment)
             {
                 Context.PlayMetronomeBeat();
             }

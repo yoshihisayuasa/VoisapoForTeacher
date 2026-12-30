@@ -23,16 +23,7 @@ namespace Assets.Scripts.UI
         private void Awake()
         {
             _stopper = new MelodyStopper(_network);
-        }
-
-        private void OnEnable()
-        {
             _stopButton.onClick.AddListener(Stop);
-        }
-
-        private void OnDisable()
-        {
-            _stopButton.onClick.RemoveListener(Stop);
         }
 
         private void Update()

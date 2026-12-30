@@ -1,4 +1,3 @@
-using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.Domain.ValueObjects;
 using System;
 using System.Collections.Generic;
@@ -104,12 +103,7 @@ namespace Assets.Scripts.Domain.Entities
         /// <summary>
         /// メロディを組み立てる。目印の出し方など種別ごとに決まることは kind 自身が持つ。
         /// </summary>
-        public static Melody Create(string name, MelodyKind kind, Chord chord, List<Note> notes, bool isProtected, bool isPremiumOnly)
-        {
-            return new Melody(name, kind, chord, notes, isProtected, isPremiumOnly);
-        }
-
-        private Melody(string name, MelodyKind kind, Chord chord, IReadOnlyList<Note> notes, bool isProtected, bool isPremiumOnly)
+        public Melody(string name, MelodyKind kind, Chord chord, IReadOnlyList<Note> notes, bool isProtected, bool isPremiumOnly)
         {
             Name = name;
             Kind = kind;
@@ -218,11 +212,7 @@ namespace Assets.Scripts.Domain.Entities
         /// </summary>
         public ChordVoicing ChordAt(PianoNote rootKey)
         {
-            var keys = new List<PianoNote>(Chord.Intervals.Count);
-            foreach (var interval in Chord.Intervals)
-            {
-                keys.Add(rootKey + interval);
-            }
+            var keys = Chord.Intervals.Select(interval => rootKey + interval).ToList();
             return new ChordVoicing(keys, Chord.Beats);
         }
 
@@ -232,12 +222,7 @@ namespace Assets.Scripts.Domain.Entities
         /// </summary>
         public IReadOnlyList<NoteVoicing> NotesAt(PianoNote rootKey)
         {
-            var notes = new List<NoteVoicing>(Notes.Count);
-            foreach (var note in Notes)
-            {
-                notes.Add(new NoteVoicing(rootKey + note.Interval, note.Beats));
-            }
-            return notes;
+            return Notes.Select(note => new NoteVoicing(rootKey + note.Interval, note.Beats)).ToList();
         }
 
         /// <summary>

@@ -9,19 +9,17 @@ namespace Assets.Scripts.UI
     public class EarphoneModeManager
     {
         public static EarphoneModeManager Instance { get; } = new EarphoneModeManager();
-        private bool _earphoneMode = false;
-
-        private readonly Subject<bool> _onModeChanged = new();
-        public Observable<bool> OnModeChanged => _onModeChanged;
+        private readonly ReactiveProperty<bool> _mode = new(false);
+        public Observable<bool> Mode => _mode;
 
         /// <summary>
         /// 現在のイヤホンモード状態
         /// </summary>
-        public bool EarphoneMode => _earphoneMode;
+        public bool EarphoneMode => _mode.Value;
 
         public void Toggle()
         {
-            SetMode(!_earphoneMode);
+            SetMode(!_mode.Value);
         }
 
         // UI 層などから呼び出す設定 API（Infra -> UI の依存を排除）
@@ -29,12 +27,7 @@ namespace Assets.Scripts.UI
         // 退室・再入室をまたいでもそのまま使える（生徒がいない間は先生が鳴らすので、実際の音には影響しない）。
         public void SetMode(bool on)
         {
-            if (_earphoneMode == on)
-            {
-                return;
-            }
-            _earphoneMode = on;
-            _onModeChanged.OnNext(on);
+            _mode.Value = on;
         }
     }
 }

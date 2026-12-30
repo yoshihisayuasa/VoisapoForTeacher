@@ -2,7 +2,6 @@ using Assets.Scripts.UI.Piano;
 using R3;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace Assets.Scripts.UI
@@ -18,7 +17,7 @@ namespace Assets.Scripts.UI
     {
         [Header("UI")]
         [SerializeField] private Toggle _toggle;
-        [SerializeField, FormerlySerializedAs("_image")] private Graphic _graphic;
+        [SerializeField] private Graphic _graphic;
 
         // Shift で先生側にしている間か。トグルのクリックでオンにしたときは含めない。
         private bool _isShiftMomentary;
@@ -35,11 +34,9 @@ namespace Assets.Scripts.UI
                 .AddTo(this);
 
             // トグルは先生の「意図」を映す。実効状態（相手がいなければ強制再生）とは分離する。
-            SoundPlayManager.Instance.OnIntentChanged
+            SoundPlayManager.Instance.TeacherIntent
                 .Subscribe(SyncToggle)
                 .AddTo(this);
-
-            SyncToggle(SoundPlayManager.Instance.TeacherIntent);
 
             SoundPlayManager.Instance.CanChooseSide
                 .Subscribe(SetInteractable)
@@ -65,10 +62,7 @@ namespace Assets.Scripts.UI
 
         private void SyncToggle(bool isOn)
         {
-            if (_toggle.isOn != isOn)
-            {
-                _toggle.isOn = isOn;
-            }
+            _toggle.isOn = isOn;
             UpdateVisual();
         }
 

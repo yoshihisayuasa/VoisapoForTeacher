@@ -1,6 +1,5 @@
 ﻿
 using Assets.Scripts.Domain.ValueObjects;
-using Assets.Scripts.UI;
 using R3;
 using UnityEngine;
 using UnityEngine.UI;
@@ -16,8 +15,7 @@ namespace Assets.Scripts.UI.Piano
     public sealed class PianoZoomController : MonoBehaviour
     {
         [SerializeField] private ScrollRect _scrollRect;
-        [Header("Zoom Settings")]
-        private float _wheelSensitivity = 0.02f;
+        private const float _wheelSensitivity = 0.02f;
 
         private void Start()
         {
@@ -40,8 +38,9 @@ namespace Assets.Scripts.UI.Piano
             }
         }
 
-        private void ApplyScale(PianoScale scale, float focusViewportFactor = 0.5f)
+        private void ApplyScale(PianoScale scale)
         {
+            const float focusViewportFactor = 0.5f;
             var content = _scrollRect.content;
             var viewport = _scrollRect.viewport;
 

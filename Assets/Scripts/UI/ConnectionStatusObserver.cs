@@ -1,7 +1,6 @@
 using Photon.Pun;
 using Photon.Realtime;
 using R3;
-using UnityEngine;
 
 namespace Assets.Scripts.UI
 {

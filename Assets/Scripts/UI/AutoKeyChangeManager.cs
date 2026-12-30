@@ -29,14 +29,7 @@ namespace Assets.Scripts.UI
 
         public void Toggle(AutoKeyChangeState target)
         {
-            if (_state.Value == target)
-            {
-                SetState(AutoKeyChangeState.None);
-            }
-            else
-            {
-                SetState(target);
-            }
+            SetState(_state.Value == target ? AutoKeyChangeState.None : target);
         }
 
         /// <summary>受信した状態の適用。LocalChanged には流れないため再送信されない。</summary>

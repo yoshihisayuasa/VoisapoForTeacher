@@ -25,18 +25,12 @@ public sealed class BPMUI : MonoBehaviour
         _plusButton.onClick.AddListener(IncrementBpm);
         _minusButton.onClick.AddListener(DecrementBpm);
 
-        // 先生からの同期受信を含むBPM変更をテキストへ反映する。
+        // ボタン・キーボードのどちらで変えても、BPM をテキストへ反映する。
         BPMManager.Instance.BpmChanged
             .Subscribe(RefreshBpmText)
             .AddTo(this);
 
         RefreshBpmText(BPMManager.Instance.Current);
-    }
-
-    private void OnDestroy()
-    {
-        _plusButton.onClick.RemoveListener(IncrementBpm);
-        _minusButton.onClick.RemoveListener(DecrementBpm);
     }
 
     private void Update()

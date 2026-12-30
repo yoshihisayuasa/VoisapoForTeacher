@@ -38,7 +38,7 @@ namespace Assets.Scripts.UI
 
         /// <summary>
         /// 受信イベント → 各コンポーネントへの反映。
-        /// 先生は RpcTarget.Others へ送るため、実際に受信するのは生徒側のみ。
+        /// 先生の操作は自分以外（ReceiverGroup.Others）へ送るため、受信するのは生徒側のみ。周キーとバトンは音源側が送るので、先生も受信する。
         /// </summary>
         private void SubscribeReceivedEvents()
         {
@@ -63,13 +63,7 @@ namespace Assets.Scripts.UI
                 .AddTo(this);
 
             _gateway.SoundSetReceived
-                .Subscribe(index =>
-                {
-                    if (SoundSourceSwitcher.Instance != null)
-                    {
-                        SoundSourceSwitcher.Instance.SwitchTo(index);
-                    }
-                })
+                .Subscribe(index => SoundSourceSwitcher.Instance.SwitchTo(index))
                 .AddTo(this);
 
             _gateway.SoundPlayStateReceived
@@ -143,12 +137,9 @@ namespace Assets.Scripts.UI
                 .Subscribe(_gateway.SendAutoKeyChange)
                 .AddTo(this);
 
-            if (SoundSourceSwitcher.Instance != null)
-            {
-                SoundSourceSwitcher.Instance.OnChanged
-                    .Subscribe(_gateway.SendSoundSetSelection)
-                    .AddTo(this);
-            }
+            SoundSourceSwitcher.Instance.OnChanged
+                .Subscribe(_gateway.SendSoundSetSelection)
+                .AddTo(this);
         }
 
         /// <summary>
@@ -245,11 +236,7 @@ namespace Assets.Scripts.UI
             _gateway.SendSoundPlayState(SoundPlayManager.Instance.IsSoundPlay);
             _gateway.SendBpm(BPMManager.Instance.Current);
             _gateway.SendAutoKeyChange(AutoKeyChangeManager.Instance.Current);
-
-            if (SoundSourceSwitcher.Instance != null)
-            {
-                _gateway.SendSoundSetSelection(SoundSourceSwitcher.Instance.CurrentIndex);
-            }
+            _gateway.SendSoundSetSelection(SoundSourceSwitcher.Instance.CurrentIndex);
         }
     }
 }

@@ -97,7 +97,7 @@ namespace Assets.Scripts.Infrastructure
                 var chord = new Chord(chordIntervals, LegacyChordBeats);
                 // 旧フォーマットは種別を持たない。組み込み（Single / Major Code）は MergeLegacyWithSeed で
                 // シードの写しとして除かれ、残るのは自作メロディだけなので、常に通常再生として移行する。
-                melodies.Add(Melody.Create(name, MelodyKind.Standard, chord, notes, isProtected: false, isPremiumOnly: true));
+                melodies.Add(new Melody(name, MelodyKind.Standard, chord, notes, isProtected: false, isPremiumOnly: true));
             }
             return melodies;
         }

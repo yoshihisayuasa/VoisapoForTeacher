@@ -1,4 +1,3 @@
-using Assets.Scripts.Domain.Entities;
 using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.UI.MelodyUI;
 using Assets.Scripts.UI.Modal;
@@ -64,12 +63,8 @@ namespace Assets.Scripts.UI
             var manager = MelodyManager.Instance;
             ClearSlots();
 
-            var entries = manager.GetAllMelodies();
-            for (int i = 0; i < entries.Count; i++)
+            foreach (var entry in manager.GetAllMelodies())
             {
-                int idx = i;
-                SavedMelody entry = entries[idx];
-
                 Transform parent = GetSlotByPosition(entry.Position);
                 if (parent == null)
                 {
@@ -83,11 +78,7 @@ namespace Assets.Scripts.UI
                 var reorderItem = btn.GetComponent<DraggableMelodyButton>();
                 reorderItem.Initialize(entry, this, parent);
 
-                var text = btn.GetComponentInChildren<TMP_Text>();
-                if (text != null)
-                {
-                    text.text = string.IsNullOrEmpty(entry.Melody.Name) ? $"Melody {idx + 1}" : entry.Melody.Name;
-                }
+                btn.GetComponentInChildren<TMP_Text>().text = entry.Melody.Name;
 
                 // 自作メロディの選択はプレミアム限定。組み込みメロディは無料のまま選べる。
                 // どちらになるかは entry 自身が判断する。
@@ -126,7 +117,7 @@ namespace Assets.Scripts.UI
 
             VacateSlot(targetIndex);
 
-            item.SetSlot(_positionSlots[targetIndex], targetIndex);
+            item.SetSlot(_positionSlots[targetIndex]);
             MelodyManager.Instance.SaveAllMelodies(onFailed: ShowSaveFailed);
         }
 
@@ -145,7 +136,7 @@ namespace Assets.Scripts.UI
             int towardTarget = Math.Sign(targetIndex - emptyIndex);
             for (int i = emptyIndex; i != targetIndex; i += towardTarget)
             {
-                GetItemInSlot(i + towardTarget).SetSlot(_positionSlots[i], i);
+                GetItemInSlot(i + towardTarget).SetSlot(_positionSlots[i]);
             }
         }
 
@@ -176,14 +167,11 @@ namespace Assets.Scripts.UI
 
         private void ClearSlots()
         {
-            for (int i = 0; i < _positionSlots.Count; i++)
+            foreach (var slot in _positionSlots)
             {
-                var slot = _positionSlots[i];
-                if (slot == null) continue;
-
-                for (int j = slot.childCount - 1; j >= 0; j--)
+                foreach (Transform child in slot)
                 {
-                    Destroy(slot.GetChild(j).gameObject);
+                    Destroy(child.gameObject);
                 }
             }
         }

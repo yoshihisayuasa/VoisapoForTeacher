@@ -16,135 +16,82 @@ public sealed class PianoScrollController : MonoBehaviour, IPointerDownHandler, 
     [SerializeField] private Button octaveDownButton;
 
     private float _prevDragLocalX = 0f;
-    private Coroutine _initRoutine;
 
-    private void OnEnable()
+    private IEnumerator Start()
     {
-        if (pianoScrollRect != null)
-        {
-            pianoScrollRect.onValueChanged.AddListener(OnScrollChanged);
-        }
+        // スクロール位置が変わると、同じフレームのうちに ScrollRect が通知する。
+        pianoScrollRect.onValueChanged.AddListener(_ => UpdateViewRect());
+        octaveUpButton.onClick.AddListener(() => ScrollByKeys(12));
+        octaveDownButton.onClick.AddListener(() => ScrollByKeys(-12));
 
-        if (octaveUpButton != null) octaveUpButton.onClick.AddListener(ScrollOctaveUp);
-        if (octaveDownButton != null) octaveDownButton.onClick.AddListener(ScrollOctaveDown);
-
-        _initRoutine = StartCoroutine(DeferredInit());
-    }
-
-    private void OnDisable()
-    {
-        if (pianoScrollRect != null)
-        {
-            pianoScrollRect.onValueChanged.RemoveListener(OnScrollChanged);
-        }
-
-        if (octaveUpButton != null) octaveUpButton.onClick.RemoveListener(ScrollOctaveUp);
-        if (octaveDownButton != null) octaveDownButton.onClick.RemoveListener(ScrollOctaveDown);
-
-        if (_initRoutine != null)
-        {
-            StopCoroutine(_initRoutine);
-            _initRoutine = null;
-        }
-    }
-
-    private IEnumerator DeferredInit()
-    {
         yield return null;
         Canvas.ForceUpdateCanvases();
         UpdateViewRect();
     }
 
-    private void OnScrollChanged(Vector2 _)
-    {
-        UpdateViewRect();
-    }
-
     public void OnPointerDown(PointerEventData eventData)
     {
-        if (miniMapRect == null || miniMapViewRect == null)
+        if (!TryGetMiniMapX(eventData, out float x))
         {
             return;
         }
+        _prevDragLocalX = x;
 
-        Vector2 localPoint;
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                miniMapRect, eventData.position, eventData.pressEventCamera, out localPoint))
-        {
-            return;
-        }
-
-        _prevDragLocalX = localPoint.x;
-
-        float localX = localPoint.x - miniMapRect.rect.x;
+        float localX = x - miniMapRect.rect.x;
+        float barWidth = miniMapViewRect.rect.width;
         float barLeft = miniMapViewRect.anchoredPosition.x;
-        float barRight = barLeft + miniMapViewRect.rect.width;
-
-        if (localX < barLeft || localX > barRight)
+        if (localX < barLeft || localX > barLeft + barWidth)
         {
-            float maxMove = miniMapRect.rect.width - miniMapViewRect.rect.width;
-            if (maxMove > 0.0001f)
-            {
-                float targetLeft = localX - miniMapViewRect.rect.width / 2f;
-                pianoScrollRect.horizontalNormalizedPosition = Mathf.Clamp01(targetLeft / maxMove);
-                UpdateViewRect();
-            }
+            MoveBarTo(localX - barWidth / 2f);
         }
     }
 
     public void OnDrag(PointerEventData eventData)
     {
-        if (miniMapRect == null || pianoScrollRect == null || miniMapViewRect == null)
+        if (!TryGetMiniMapX(eventData, out float x))
         {
             return;
         }
 
-        Vector2 localPoint;
-        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(
-                miniMapRect, eventData.position, eventData.pressEventCamera, out localPoint))
-        {
-            return;
-        }
-
-        float deltaX = localPoint.x - _prevDragLocalX;
-        _prevDragLocalX = localPoint.x;
-
-        float maxMove = miniMapRect.rect.width - miniMapViewRect.rect.width;
-        if (maxMove <= 0.0001f)
-        {
-            return;
-        }
-
-        float deltaNormalized = deltaX / maxMove;
-        pianoScrollRect.horizontalNormalizedPosition =
-            Mathf.Clamp01(pianoScrollRect.horizontalNormalizedPosition + deltaNormalized);
-        UpdateViewRect();
+        float deltaX = x - _prevDragLocalX;
+        _prevDragLocalX = x;
+        MoveBarTo(pianoScrollRect.horizontalNormalizedPosition * BarTravel + deltaX);
     }
 
-    private void ScrollOctaveUp() => ScrollByKeys(12);
-    private void ScrollOctaveDown() => ScrollByKeys(-12);
+    private bool TryGetMiniMapX(PointerEventData eventData, out float x)
+    {
+        bool isInside = RectTransformUtility.ScreenPointToLocalPointInRectangle(
+            miniMapRect, eventData.position, eventData.pressEventCamera, out var localPoint);
+        x = localPoint.x;
+        return isInside;
+    }
+
+    /// <summary>ミニマップの枠が動ける幅。</summary>
+    private float BarTravel => miniMapRect.rect.width - miniMapViewRect.rect.width;
+
+    private void MoveBarTo(float barLeft)
+    {
+        // 鍵盤全体が画面に収まっていれば、枠は動かせない。
+        if (BarTravel <= 0.0001f)
+        {
+            return;
+        }
+        pianoScrollRect.horizontalNormalizedPosition = Mathf.Clamp01(barLeft / BarTravel);
+    }
 
     private void ScrollByKeys(int keyCount)
     {
-        if (pianoScrollRect == null) return;
-
-        var viewport = pianoScrollRect.viewport;
-        if (pianoScrollRect.content == null || viewport == null) return;
-
         float contentWidth = ScrollRectGeometry.VisualContentWidth(pianoScrollRect);
-        float viewportWidth = viewport.rect.width;
-        float scrollable = contentWidth - viewportWidth;
-        if (scrollable <= 0f) return;
+        float scrollable = contentWidth - pianoScrollRect.viewport.rect.width;
+        if (scrollable <= 0f)
+        {
+            return;
+        }
 
-        int totalKeys = PianoController.Instance.KeyCount;
-        if (totalKeys <= 0) return;
-
-        float singleKeyWidth = contentWidth / totalKeys;
+        float singleKeyWidth = contentWidth / PianoController.Instance.KeyCount;
         float delta = keyCount * singleKeyWidth / scrollable;
-
         pianoScrollRect.horizontalNormalizedPosition =
             Mathf.Clamp01(pianoScrollRect.horizontalNormalizedPosition + delta);
-        UpdateViewRect();
     }
 
     /// <summary>
@@ -152,15 +99,6 @@ public sealed class PianoScrollController : MonoBehaviour, IPointerDownHandler, 
     /// </summary>
     private void UpdateViewRect()
     {
-        if (pianoScrollRect == null || miniMapRect == null || miniMapViewRect == null)
-        {
-            return;
-        }
-        if (pianoScrollRect.content == null || pianoScrollRect.viewport == null)
-        {
-            return;
-        }
-
         float contentWidth = ScrollRectGeometry.VisualContentWidth(pianoScrollRect);
         float viewportWidth = pianoScrollRect.viewport.rect.width;
         float miniMapWidth = miniMapRect.rect.width;
@@ -179,15 +117,8 @@ public sealed class PianoScrollController : MonoBehaviour, IPointerDownHandler, 
         miniMapViewRect.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, viewRectWidth);
         miniMapViewRect.anchoredPosition = new Vector2(pos, miniMapViewRect.anchoredPosition.y);
 
-        if (leftDarkOverlay != null)
-        {
-            leftDarkOverlay.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, pos);
-        }
-
-        if (rightDarkOverlay != null)
-        {
-            float rightStart = pos + viewRectWidth;
-            rightDarkOverlay.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, miniMapWidth - rightStart);
-        }
+        float rightStart = pos + viewRectWidth;
+        leftDarkOverlay.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, pos);
+        rightDarkOverlay.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, miniMapWidth - rightStart);
     }
 }

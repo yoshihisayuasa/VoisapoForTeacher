@@ -1,6 +1,5 @@
 
 using Assets.Scripts.Domain.Modules;
-using Assets.Scripts.UI.MelodyUI;
 using Assets.Scripts.UI.Modal;
 using UnityEngine;
 using UnityEngine.EventSystems;

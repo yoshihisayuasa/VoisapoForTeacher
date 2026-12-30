@@ -78,14 +78,13 @@ namespace Assets.Scripts.Infrastructure
             }
 
             // 3. どちらも無い初回起動はシード（Resources）から生成する。
-            var seed = Resources.Load<TextAsset>(fileName);
-            if (seed == null)
+            // シードを読めなければ書き出さない（空の保存データを残さない）。
+            var builtIns = LoadSeedBuiltIns(fileName);
+            if (builtIns.Count > 0)
             {
-                Debug.LogError($"シードJSONのロードに失敗: {fileName}");
-                return new List<SavedMelody>();
+                TrySave(path, SerializeNew(builtIns));
             }
-            TrySave(path, seed.text);
-            return MelodyJsonConverter.ToSavedMelodies(seed.text, "シードJSON");
+            return builtIns;
         }
 
         /// <summary>

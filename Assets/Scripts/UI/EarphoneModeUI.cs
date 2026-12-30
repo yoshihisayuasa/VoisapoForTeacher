@@ -16,23 +16,11 @@ namespace Assets.Scripts.UI
 
         void Start()
         {
-            _earphoneModeButton.onClick.AddListener(OnButtonClicked);
+            _earphoneModeButton.onClick.AddListener(EarphoneModeManager.Instance.Toggle);
 
-            EarphoneModeManager.Instance.OnModeChanged
-                .Subscribe(_ => UpdateVisual())
+            EarphoneModeManager.Instance.Mode
+                .Subscribe(isOn => _targetImage.color = AppColors.ActiveOrWhite(isOn))
                 .AddTo(this);
-
-            UpdateVisual();
-        }
-
-        public void OnButtonClicked()
-        {
-            EarphoneModeManager.Instance.Toggle();
-        }
-
-        private void UpdateVisual()
-        {
-            _targetImage.color = AppColors.ActiveOrWhite(EarphoneModeManager.Instance.EarphoneMode);
         }
     }
 }

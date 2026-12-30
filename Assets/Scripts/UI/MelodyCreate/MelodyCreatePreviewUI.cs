@@ -14,16 +14,11 @@ namespace Assets.Scripts.UI.MelodyCreate
 
         private void Start()
         {
-            _previewButton.onClick.AddListener(OnClicked);
+            _previewButton.onClick.AddListener(MelodyCreateManager.Instance.Preview);
             MelodyCreateManager.Instance.DraftChanged
                 .Subscribe(_ => Refresh())
                 .AddTo(this);
             Refresh();
-        }
-
-        private void OnClicked()
-        {
-            MelodyCreateManager.Instance.Preview();
         }
 
         private void Refresh()

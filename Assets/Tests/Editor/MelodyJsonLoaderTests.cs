@@ -50,7 +50,7 @@ public sealed class MelodyJsonLoaderTests
     {
         var chord = new Chord(new List<Interval> { new(0), new(4), new(7) }, 4);
         var notes = new List<Note> { new(new Interval(0), 1) };
-        var melody = Melody.Create("ドレミ", MelodyKind.Standard, chord, notes, isProtected: false, isPremiumOnly: false);
+        var melody = new Melody("ドレミ", MelodyKind.Standard, chord, notes, isProtected: false, isPremiumOnly: false);
         return new List<SavedMelody> { new(melody, 3) };
     }
 

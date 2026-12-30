@@ -1,4 +1,5 @@
-using Assets.Scripts.Domain.StaticValues;
+using Assets.Scripts.Domain.Entities;
+using Assets.Scripts.Infrastructure;
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
@@ -13,8 +14,11 @@ namespace Assets.Scripts.UI.MelodyCreate
 
         [SerializeField] private TMP_Dropdown _dropdown;
 
+        private IReadOnlyList<Melody> _templates;
+
         private void Start()
         {
+            _templates = MelodyTemplateLoader.LoadTemplates();
             PopulateDropdown();
             _dropdown.onValueChanged.AddListener(OnValueChanged); // 初期値セット後に登録
         }
@@ -22,7 +26,7 @@ namespace Assets.Scripts.UI.MelodyCreate
         private void PopulateDropdown()
         {
             var options = new List<TMP_Dropdown.OptionData> { new("") };
-            foreach (var template in MelodyTemplateLibrary.All)
+            foreach (var template in _templates)
             {
                 options.Add(new(template.Name));
             }
@@ -35,7 +39,7 @@ namespace Assets.Scripts.UI.MelodyCreate
         private void OnValueChanged(int index)
         {
             if (index == 0) return;
-            MelodyCreateManager.Instance.LoadTemplate(MelodyTemplateLibrary.All[index - 1]);
+            MelodyCreateManager.Instance.LoadTemplate(_templates[index - 1]);
             ResetSelection();
         }
 

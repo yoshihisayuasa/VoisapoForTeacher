@@ -1,15 +1,12 @@
-using Assets.Scripts;
 using Assets.Scripts.Domain.Entities;
 using Assets.Scripts.Domain.Modules;
 using Assets.Scripts.Domain.ValueObjects;
 using Assets.Scripts.UI.MelodyUI.PlayStrategies;
 using Assets.Scripts.UI.Piano;
 using R3;
-using Assets.Scripts.UI;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace Assets.Scripts.UI.MelodyUI
 {
@@ -82,16 +79,12 @@ namespace Assets.Scripts.UI.MelodyUI
         private readonly MelodyRangePresenter _rangePresenter = new();
 
         private AutoKeyChangeState _autoKeyChangeState = AutoKeyChangeState.None;
-        private AutoKeyChangeState _prevAutoKeyChangeState = AutoKeyChangeState.None;
         private bool _isPlayingChord = false;
-        private PlayModeSettings _currentSettings;
 
         // 再生権限トークン/バトンの調停は _authority に委譲する。ここではコルーチンの
         // 生存状態だけを持つ（保留バトンの昇格契機を MelodyPlayer 側で選ぶため）。
         private bool _isPlaybackRunning = false;
         private Coroutine _playbackCoroutine;
-
-        private CompositeDisposable _pianoDisposable = new();
 
         private void Awake()
         {
@@ -122,7 +115,6 @@ namespace Assets.Scripts.UI.MelodyUI
 
             var piano = PianoController.Instance;
             _currentMelody = melody;
-            _currentSettings = settings;
 
             // 押下で確定した根音をこの場で捕まえる。コルーチンの中で読み直すと、
             // 交代待ちのギャップ中にホバーで動いた値を拾ってしまう。
@@ -395,9 +387,9 @@ namespace Assets.Scripts.UI.MelodyUI
 
         private void HandleAutoKeyChangeState(AutoKeyChangeState newState)
         {
+            var previous = _autoKeyChangeState;
             _autoKeyChangeState = newState;
-            TryImmediateDirectionSwap(_prevAutoKeyChangeState, _autoKeyChangeState);
-            _prevAutoKeyChangeState = newState;
+            TryImmediateDirectionSwap(previous, newState);
         }
 
         // Up↔Down 反転時、コード再生中なら ±2 半音へ即移調し再スタート。
@@ -440,49 +432,23 @@ namespace Assets.Scripts.UI.MelodyUI
 
         private void Start()
         {
-            SceneManager.sceneLoaded += OnSceneLoaded;
             AutoKeyChangeManager.Instance.State.Subscribe(HandleAutoKeyChangeState).AddTo(this);
-            SubscribeToPiano();
-
-            EarphoneModeManager.Instance.OnModeChanged
-                .Subscribe(_ => RefreshCurrentSettings())
-                .AddTo(this);
-
-            SoundPlayManager.Instance.OnStateChanged
-                .Subscribe(_ => RefreshCurrentSettings())
-                .AddTo(this);
-
-            RefreshCurrentSettings();
-        }
-
-        private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
-        {
-            SubscribeToPiano();
-
-            // メロディ作成画面のプレビューは「先生側で鳴らす」設定で再生する。残したまま演奏画面へ戻ると、
-            // 生徒側で鳴らすはずの伴奏が先生側でも鳴るため、現在の再生サイドから組み立て直す。
-            RefreshCurrentSettings();
-        }
-
-        private void SubscribeToPiano()
-        {
-            _pianoDisposable.Dispose();
-            _pianoDisposable = new CompositeDisposable();
-
-            var piano = PianoController.Instance;
-            if (piano == null) return;
 
             // ハイライトの追従は MelodyRangeHighlightBinder（演奏シーンのみ）が OnSelectionChanged
             // 購読で担うため、ここでは再生とスクロールだけ行う。
+            var piano = PianoController.Instance;
             piano.OnRootKeyPressedAsObservable
-                .Subscribe(key =>
+                .Subscribe(_ =>
                 {
                     var melody = MelodyManager.Instance.CurrentMelody;
-                    if (melody == null) return;
-                    PlayMelody(melody, _currentSettings);
+                    if (melody == null)
+                    {
+                        return;
+                    }
+                    PlayMelody(melody, SettingsFor(SoundPlayManager.Instance.IsSoundPlay));
                     _rangePresenter.EnsureVisible(piano, melody);
                 })
-                .AddTo(_pianoDisposable);
+                .AddTo(this);
 
             piano.OnAnyKeyUpAsObservable
                 .Subscribe(_ =>
@@ -495,8 +461,7 @@ namespace Assets.Scripts.UI.MelodyUI
                     }
                     GetStrategy(_currentMelody).OnKeyUp();
                 })
-                .AddTo(_pianoDisposable);
-
+                .AddTo(this);
         }
 
         // 演奏の途中から始まる周（周キー・バトンの引き継ぎ・即時移調）の再生設定。
@@ -504,22 +469,16 @@ namespace Assets.Scripts.UI.MelodyUI
         // 相手に届く前に周の境界が来ると、その1周だけ両方の端末で鳴ってしまう。
         private PlayModeSettings SettingsForAuthority()
         {
-            return PlayModeSettings.FromFlags(_authority.HasToken, EarphoneModeManager.Instance.EarphoneMode);
+            return SettingsFor(_authority.HasToken);
         }
 
-        // 現在の再生サイド・イヤホン状態から再生設定を組み立て直す。
-        private void RefreshCurrentSettings()
+        private static PlayModeSettings SettingsFor(bool isSoundSide)
         {
-            _currentSettings = PlayModeSettings.FromFlags(
-                SoundPlayManager.Instance.IsSoundPlay,
-                EarphoneModeManager.Instance.EarphoneMode);
+            return PlayModeSettings.FromFlags(isSoundSide, EarphoneModeManager.Instance.EarphoneMode);
         }
 
         private void OnDestroy()
         {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-            _pianoDisposable.Dispose();
-
             _onPlayEnded.Dispose();
             _onMelodyBegan.Dispose();
             _onMelodyEnded.Dispose();

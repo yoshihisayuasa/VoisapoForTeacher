@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Assets.Scripts.Infrastructure;
 using R3;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine;
 namespace Assets.Scripts.UI.Piano
 {
     /// <summary>
-    /// ピアノ音源セットの切り替えを管理するクラス。on
+    /// ピアノ音源セットの切り替えを管理するクラス。
     /// </summary>
     public sealed class SoundSourceSwitcher : MonoBehaviour
     {
@@ -35,19 +36,7 @@ namespace Assets.Scripts.UI.Piano
             Instance = this;
         }
 
-
-        public IReadOnlyList<string> SoundSetNames
-        {
-            get
-            {
-                var names = new List<string>(_soundSets.Count);
-                foreach (var set in _soundSets)
-                {
-                    names.Add(set.SetName);
-                }
-                return names;
-            }
-        }
+        public IReadOnlyList<string> SoundSetNames => _soundSets.Select(set => set.SetName).ToList();
 
         private void Start()
         {

@@ -1,7 +1,6 @@
 using R3;
 using TMPro;
 using UnityEngine;
-using UnityEngine.Serialization;
 
 namespace Assets.Scripts.UI
 {
@@ -16,19 +15,15 @@ namespace Assets.Scripts.UI
         [SerializeField] private ConnectionStatusObserver _observer;
 
         [SerializeField] private string _waitingTextJapanese = "相手の参加を待っています";
-        [FormerlySerializedAs("_waitingText")]
         [SerializeField] private string _waitingTextEnglish = "Waiting for the other participant";
 
         [SerializeField] private string _loggedInTextJapanese = "相手がログインしました";
-        [FormerlySerializedAs("_loggedInText")]
         [SerializeField] private string _loggedInTextEnglish = "The other participant has logged in";
 
         [SerializeField] private string _loggedOutTextJapanese = "相手がログアウトしました";
-        [FormerlySerializedAs("_loggedOutText")]
         [SerializeField] private string _loggedOutTextEnglish = "The other participant has logged out";
 
         [SerializeField] private string _selfDisconnectedTextJapanese = "ログアウトしました";
-        [FormerlySerializedAs("_selfDisconnectedText")]
         [SerializeField] private string _selfDisconnectedTextEnglish = "You have logged out";
 
         [SerializeField] private Color _loggedInColor = Color.blue;

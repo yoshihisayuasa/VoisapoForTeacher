@@ -47,11 +47,8 @@ namespace Assets.Scripts.UI.MelodyCreate
             _coroutineHost.StopCoroutine(_stopCoroutine);
             _stopCoroutine = null;
 
-            if (_playingNote != null)
-            {
-                PianoController.Instance.Stop(_playingNote);
-                _playingNote = null;
-            }
+            PianoController.Instance.Stop(_playingNote);
+            _playingNote = null;
         }
 
         private IEnumerator StopAfterDelay(PianoNote key)

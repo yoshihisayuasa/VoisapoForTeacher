@@ -36,11 +36,7 @@ namespace Assets.Scripts.UI
 
         private void Awake()
         {
-            if (!AppVersion.TryCreate(_minRequiredVersion, out _minRequired))
-            {
-                Debug.LogError($"無効な必要バージョン: {_minRequiredVersion}");
-                _minRequired = new AppVersion("1.0.0");
-            }
+            _minRequired = new AppVersion(_minRequiredVersion);
         }
 
         private void OnDestroy()

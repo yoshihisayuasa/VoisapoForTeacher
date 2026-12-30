@@ -144,10 +144,7 @@ namespace Assets.Scripts.UI.MelodyCreate
 
         private NoteBoxUI CreateBox(Transform parent)
         {
-            var obj = Instantiate(_boxPrefab, parent);
-            var box = obj.GetComponent<NoteBoxUI>();
-            box.Initialize();
-            return box;
+            return Instantiate(_boxPrefab, parent).GetComponent<NoteBoxUI>();
         }
     }
 }

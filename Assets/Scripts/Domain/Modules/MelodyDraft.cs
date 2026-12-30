@@ -39,10 +39,10 @@ namespace Assets.Scripts.Domain.Modules
         /// </summary>
         private int UsedSteps => (_chordBeats - 1) + _melodyNotes.Sum(n => n.Beats);
 
-        private bool CanAddMelodyNote => UsedSteps < MaxMelodySteps;
+        private bool CanAddStep => UsedSteps < MaxMelodySteps;
 
-        private PianoNote _root;
-        public PianoNote Root => _root;
+        /// <summary>メロディの1音目。まだなければ null。</summary>
+        public PianoNote Root => _melodyNotes.Count > 0 ? _melodyNotes[0].Key : null;
 
         // ── 入力操作 ─────────────────────────────────────────────────────────
 
@@ -123,24 +123,20 @@ namespace Assets.Scripts.Domain.Modules
 
         private void AddMelodyNote(DraftNote note)
         {
-            if (!CanAddMelodyNote) return;
-            _melodyNotes.Add(note);
-            if (_root == null)
+            if (CanAddStep)
             {
-                _root = note.Key;
+                _melodyNotes.Add(note);
             }
         }
 
         private void ExtendLastMelodyNote()
         {
-            if (_melodyNotes.Count == 0) return;
             _melodyNotes[^1] = _melodyNotes[^1].Extend();
         }
 
         private void RemoveLastMelodyNote()
         {
             _melodyNotes.RemoveAt(_melodyNotes.Count - 1);
-            _root = _melodyNotes.Count > 0 ? _melodyNotes[0].Key : null;
         }
 
         public void ClearAll()
@@ -148,7 +144,6 @@ namespace Assets.Scripts.Domain.Modules
             _chordEntries.Clear();
             _chordBeats = 1;
             _melodyNotes.Clear();
-            _root = null;
         }
 
         /// <summary>
@@ -163,24 +158,17 @@ namespace Assets.Scripts.Domain.Modules
             {
                 AddChordEntry(root + interval);
             }
-            for (int b = 1; b < template.Chord.Beats; b++)
-            {
-                ExtendChord();
-            }
+            _chordBeats = template.Chord.Beats;
 
             foreach (var note in template.Notes)
             {
-                AddMelodyNote(new DraftNote(root + note.Interval));
-                for (int b = 1; b < note.Beats; b++)
-                {
-                    ExtendLastMelodyNote();
-                }
+                _melodyNotes.Add(new DraftNote(root + note.Interval, note.Beats));
             }
         }
 
         // ── 複合操作 ─────────────────────────────────────────────────────────
 
-        public bool CanExtend => IsChordComplete && UsedSteps < MaxMelodySteps;
+        public bool CanExtend => IsChordComplete && CanAddStep;
 
         public void Extend()
         {
@@ -207,7 +195,7 @@ namespace Assets.Scripts.Domain.Modules
 
         // ── 検証 ────────────────────────────────────────────────────────────
 
-        public bool IsChordComplete => _chordEntries.Count >= Chord.Length;
+        private bool IsChordComplete => _chordEntries.Count >= Chord.Length;
 
         public bool CanPreview => IsChordComplete && _melodyNotes.Count > 0;
 
@@ -218,22 +206,23 @@ namespace Assets.Scripts.Domain.Modules
         /// </summary>
         public Melody Build(string name)
         {
-            if (_root == null)
+            var root = Root;
+            if (root == null)
             {
                 throw new InvalidOperationException("メロディに音符がありません");
             }
 
             var chordIntervals = _chordEntries
-                .Select(n => n - _root)
+                .Select(n => n - root)
                 .ToList();
 
             var chord = new Chord(chordIntervals, _chordBeats);
 
             var notes = _melodyNotes
-                .Select(n => n.ToNote(_root))
+                .Select(n => n.ToNote(root))
                 .ToList();
 
-            return Melody.Create(name, MelodyKind.Standard, chord, notes, isProtected: false, isPremiumOnly: true);
+            return new Melody(name, MelodyKind.Standard, chord, notes, isProtected: false, isPremiumOnly: true);
         }
     }
 }

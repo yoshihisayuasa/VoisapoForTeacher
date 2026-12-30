@@ -1,4 +1,3 @@
-using Assets.Scripts.UI;
 using UnityEngine;
 
 namespace Assets.Scripts.UI.MelodyUI
@@ -24,10 +23,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
         public void Stop()
         {
-            if (_audioSource.isPlaying)
-            {
-                _audioSource.Stop();
-            }
+            _audioSource.Stop();
         }
     }
 }

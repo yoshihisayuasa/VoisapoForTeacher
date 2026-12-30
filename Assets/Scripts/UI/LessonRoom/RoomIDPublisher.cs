@@ -1,11 +1,9 @@
 using Assets.Scripts.Domain.ValueObjects;
-using Assets.Scripts.UI;
 using Cysharp.Threading.Tasks;
 using R3;
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace Assets.Scripts.UI.LessonRoom
@@ -26,7 +24,6 @@ namespace Assets.Scripts.UI.LessonRoom
             english: "Please check your internet connection. Reconnecting...");
 
         [SerializeField] private TMP_Text _roomIdText;
-        [FormerlySerializedAs("_startButton")]
         [SerializeField] private Button _inPersonStartButton;
         [SerializeField] private Button _onlineStartButton;
         private readonly string _nextSceneName = "TeacherMain";

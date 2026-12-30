@@ -4,7 +4,6 @@ using Assets.Scripts.UI.Modal;
 using R3;
 using System.Collections;
 using UnityEngine;
-using UnityEngine.Serialization;
 using UnityEngine.UI;
 
 namespace Assets.Scripts.UI
@@ -35,7 +34,7 @@ namespace Assets.Scripts.UI
 
         [SerializeField] private Button _recordToggleButton;
         [SerializeField] private GameObject _disabledGuide;
-        [SerializeField, FormerlySerializedAs("_standbyGuide")] private GameObject _enabledGuide;
+        [SerializeField] private GameObject _enabledGuide;
 
         private Coroutine _blinkCoroutine;
         private MelodyStopper _stopper;

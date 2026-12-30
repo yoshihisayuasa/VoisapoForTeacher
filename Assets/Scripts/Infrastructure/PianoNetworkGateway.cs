@@ -1,4 +1,3 @@
-using Assets.Scripts;
 using Assets.Scripts.Domain.Entities;
 using Assets.Scripts.Domain.ValueObjects;
 using ExitGames.Client.Photon;
@@ -132,52 +131,44 @@ namespace Assets.Scripts.Infrastructure
 
         public void SendMelodySelection(Melody melody)
         {
-            if (!CanSend() || melody == null) return;
-            RaiseToOthers(EventCode.MelodySelection, MelodyNetworkSerializer.Serialize(melody));
+            RaiseAsTeacher(EventCode.MelodySelection, MelodyNetworkSerializer.Serialize(melody));
         }
 
         public void SendBpm(BPM bpm)
         {
-            if (!CanSend()) return;
-            RaiseToOthers(EventCode.Bpm, bpm.Value);
+            RaiseAsTeacher(EventCode.Bpm, bpm.Value);
         }
 
         public void SendStop()
         {
-            if (!CanSend()) return;
-            RaiseToOthers(EventCode.Stop, null);
+            RaiseAsTeacher(EventCode.Stop, null);
         }
 
         public void SendSoundSetSelection(int index)
         {
-            if (!CanSend()) return;
-            RaiseToOthers(EventCode.SoundSetSelection, index);
+            RaiseAsTeacher(EventCode.SoundSetSelection, index);
         }
 
         public void SendKeyDown(PianoNote note)
         {
-            if (!CanSend()) return;
             _performanceNumber++;
-            RaiseToOthers(EventCode.KeyDown, WithPerformanceNumber(note));
+            RaiseAsTeacher(EventCode.KeyDown, WithPerformanceNumber(note));
         }
 
         public void SendKeyUp(PianoNote note)
         {
-            if (!CanSend()) return;
-            RaiseToOthers(EventCode.KeyUp, note.Index);
+            RaiseAsTeacher(EventCode.KeyUp, note.Index);
         }
 
         public void SendSoundPlayState(bool isSoundPlay)
         {
-            if (!CanSend()) return;
             // 先生がfalseならば生徒はtrue、先生がtrueならば生徒はfalse（反転して送信）
-            RaiseToOthers(EventCode.SoundPlayState, !isSoundPlay);
+            RaiseAsTeacher(EventCode.SoundPlayState, !isSoundPlay);
         }
 
         public void SendAutoKeyChange(AutoKeyChangeState state)
         {
-            if (!CanSend()) return;
-            RaiseToOthers(EventCode.AutoKeyChange, (int)state);
+            RaiseAsTeacher(EventCode.AutoKeyChange, (int)state);
         }
 
         // ── 送信（音源側＝トークン保持者。演奏の「事実」なので先生・生徒どちらからも送る） ──
@@ -186,23 +177,29 @@ namespace Assets.Scripts.Infrastructure
 
         public void SendLoopKey(PianoNote note)
         {
-            if (!PhotonNetwork.InRoom) return;
             RaiseToOthers(EventCode.LoopKey, WithPerformanceNumber(note));
         }
 
         public void SendPlaybackBaton(PianoNote note)
         {
-            if (!PhotonNetwork.InRoom) return;
             RaiseToOthers(EventCode.PlaybackBaton, WithPerformanceNumber(note));
         }
 
-        private static bool CanSend()
+        private static void RaiseAsTeacher(byte code, object payload)
         {
-            return AppMode.IsTeacher && PhotonNetwork.InRoom;
+            if (AppMode.IsTeacher)
+            {
+                RaiseToOthers(code, payload);
+            }
         }
 
         private static void RaiseToOthers(byte code, object payload)
         {
+            if (!PhotonNetwork.InRoom)
+            {
+                return;
+            }
+
             var options = new RaiseEventOptions { Receivers = ReceiverGroup.Others };
             PhotonNetwork.RaiseEvent(code, payload, options, SendOptions.SendReliable);
         }
