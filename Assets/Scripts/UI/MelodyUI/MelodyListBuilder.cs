@@ -58,7 +58,7 @@ namespace Assets.Scripts.UI
             ConfirmModalUI.Show(SaveFailedBody.ForCurrentLanguage());
         }
 
-        public void Build()
+        private void Build()
         {
             var manager = MelodyManager.Instance;
             ClearSlots();
@@ -147,8 +147,7 @@ namespace Assets.Scripts.UI
 
         private DraggableMelodyButton GetItemInSlot(int slotIndex)
         {
-            var slot = _positionSlots[slotIndex];
-            return slot.childCount > 0 ? slot.GetComponentInChildren<DraggableMelodyButton>() : null;
+            return _positionSlots[slotIndex].GetComponentInChildren<DraggableMelodyButton>();
         }
 
         private Transform GetSlotByPosition(int position)

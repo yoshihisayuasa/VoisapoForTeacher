@@ -16,10 +16,7 @@ namespace Assets.Scripts.UI
         {
             foreach (var obj in _objects)
             {
-                if (obj != null)
-                {
-                    Object.Destroy(obj);
-                }
+                Object.Destroy(obj);
             }
             _objects.Clear();
         }

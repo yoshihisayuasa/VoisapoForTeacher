@@ -96,7 +96,7 @@ namespace Assets.Scripts.UI.MelodyCreate
             Melody melody = _draft.Build(name);
             MelodyManager.Instance.AddMelody(
                 melody,
-                onAdded: LoadMainScene,
+                onAdded: Home,
                 onFailed: ShowSaveFailed);
         }
 
@@ -106,12 +106,8 @@ namespace Assets.Scripts.UI.MelodyCreate
             ConfirmModalUI.Show(SaveFailedBody.ForCurrentLanguage());
         }
 
+        /// <summary>演奏画面へ戻る。</summary>
         public void Home()
-        {
-            LoadMainScene();
-        }
-
-        private void LoadMainScene()
         {
             MelodyPlayer.Instance.StopMelodyAndReset();
             SceneManager.LoadScene(SceneNames.TeacherMain);

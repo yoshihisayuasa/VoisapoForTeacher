@@ -7,8 +7,8 @@ namespace Assets.Scripts.UI.LessonRoom
 {
     public sealed class PhotonRoomJoiner : MonoBehaviourPunCallbacks
     {
+        // 入室しようとしている（または入室中の）ルーム。退室したら null。
         private RoomId _roomId;
-        private bool _wantsToJoin;
 
         private readonly Subject<Unit> _onRoomJoined = new();
         public Observable<Unit> OnRoomJoined => _onRoomJoined;
@@ -41,7 +41,6 @@ namespace Assets.Scripts.UI.LessonRoom
         public void Join(RoomId roomId)
         {
             _roomId = roomId;
-            _wantsToJoin = true;
 
             PhotonClientSetup.Apply();
 
@@ -57,7 +56,7 @@ namespace Assets.Scripts.UI.LessonRoom
 
         public void Leave()
         {
-            _wantsToJoin = false;
+            _roomId = null;
             PhotonNetwork.LeaveRoom();
         }
 
@@ -65,7 +64,7 @@ namespace Assets.Scripts.UI.LessonRoom
         {
             // LeaveRoom後のマスター再接続でも本コールバックは発火するため、
             // 明示的に入室を要求しているときだけ入室する（自動再入室を防ぐ）。
-            if (!_wantsToJoin) return;
+            if (_roomId == null) return;
             PhotonNetwork.JoinRoom(_roomId.ToString());
         }
 

@@ -53,7 +53,7 @@ namespace Assets.Scripts.UI.Piano
 
         private void Awake()
         {
-            if (Instance != null && Instance != this)
+            if (Instance != null)
             {
                 Destroy(gameObject);
                 return;
