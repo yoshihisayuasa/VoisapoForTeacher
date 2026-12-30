@@ -8,9 +8,6 @@ public sealed class AppInitializer : MonoBehaviour
 {
     [SerializeField] private int _targetFrameRate = 60;
 
-    // Unity は起動した直後にも OnApplicationPause(false) を呼ぶ。止まっていたところからの再開と見分けるために持つ。
-    private bool _isPaused;
-
     private void Awake()
     {
         QualitySettings.vSyncCount = 0;
@@ -26,16 +23,11 @@ public sealed class AppInitializer : MonoBehaviour
     {
         if (pauseStatus)
         {
-            _isPaused = true;
             SavePreferences();
             return;
         }
 
-        if (_isPaused)
-        {
-            _isPaused = false;
-            RecoverAudioOutput();
-        }
+        RecoverAudioOutput();
     }
 
     /// <summary>
@@ -53,6 +45,7 @@ public sealed class AppInitializer : MonoBehaviour
     /// 再開した時点で現在の設定を入れ直し、オーディオシステムを作り直して復帰させる。
     /// フォーカスではなく一時停止を見るのは、通知シェードのような「バックグラウンドへ行っていない
     /// フォーカス喪失」でも Reset が走り、再生中の音を止めてしまうため。
+    /// Unity は起動した直後にも再開として呼ぶが、まだ何も鳴っていないので、見分けずに作り直す。
     /// </summary>
     private static void RecoverAudioOutput()
     {
