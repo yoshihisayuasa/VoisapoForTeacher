@@ -62,7 +62,7 @@ namespace Assets.Scripts.Infrastructure
 
             _audioSource.volume = 0f;
             _audioSource.Stop();
-            _fadeOutCts?.Dispose();
+            _fadeOutCts.Dispose();
             _fadeOutCts = null;
 
         }

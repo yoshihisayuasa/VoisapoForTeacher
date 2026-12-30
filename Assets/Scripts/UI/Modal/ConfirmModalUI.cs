@@ -70,7 +70,7 @@ namespace Assets.Scripts.UI.Modal
         /// <summary>
         /// 表示内容と押下時の振る舞いを設定する。onCancel が null のときは Cancel ボタンを隠す。
         /// </summary>
-        private void Setup(string body, Action onConfirm, Action onCancel = null)
+        private void Setup(string body, Action onConfirm, Action onCancel)
         {
             _bodyText.text = body;
             _onConfirm = onConfirm;
@@ -150,7 +150,7 @@ namespace Assets.Scripts.UI.Modal
 
         private void OnCancelClicked()
         {
-            _onCancel?.Invoke();
+            _onCancel();
             ModalContainer.Of(transform).Pop(true);
         }
     }

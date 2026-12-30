@@ -41,8 +41,16 @@ namespace Assets.Scripts.UI.MelodyUI
             }
         }
 
+        /// <summary>
+        /// 保存したメロディを読み込むのは先生だけ。生徒はメロディを保存せず、弾くメロディは先生から届く。
+        /// </summary>
         private void Start()
         {
+            if (!AppMode.IsTeacher)
+            {
+                return;
+            }
+
             var loadedEntries = MelodyJsonLoader.LoadFromJsonResource(_jsonFileName, _legacyJsonFileName);
             if (loadedEntries.Count > 0)
             {
