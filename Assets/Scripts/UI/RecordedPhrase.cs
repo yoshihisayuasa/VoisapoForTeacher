@@ -1,4 +1,5 @@
 using Assets.Scripts.Domain.ValueObjects;
+using Assets.Scripts.Infrastructure;
 using Assets.Scripts.UI.Piano;
 using System.Collections;
 using UnityEngine;
@@ -12,29 +13,23 @@ namespace Assets.Scripts.UI
     /// 鍵盤は動かさず、使った鍵盤に色を付けるだけにする。声はスピーカーとマイクの遅れぶんずれて録れ、
     /// 遅れは機器ごとに違うため、動かしても声と合わせられない。
     ///
-    /// ピアノの音も出さない。先生の端末で鳴らした音はマイクに回り込んでクリップに入っているため、
+    /// ピアノの音も出さない。先生の端末で鳴らした音はマイクに回り込んで声と一緒に入っているため、
     /// 重ねると遅れぶんずれた同じ音が2つ聴こえる。
     ///
     /// 鍵盤を表示する相手（PianoController）はUI層にあるため、このクラスもUI層に置く。
     /// </summary>
     public sealed class RecordedPhrase
     {
-        // 音の出力先が変わると、スクリプトで作ったクリップは声を失い、入れ直すこともできない（Unity の仕様）。
-        // 鳴らすたびにクリップを作り直せるよう、声のデータそのものを持つ。
-        private readonly float[] _samples;
-        private readonly int _channels;
-        private readonly int _frequency;
+        private readonly CapturedVoice _voice;
         private readonly PlayedPhrase _phrase;
+
+        // 最後に鳴らしたときのクリップ。まだ鳴らしていなければ null。
         private AudioClip _clip;
 
-        public RecordedPhrase(AudioClip clip, PlayedPhrase phrase)
+        public RecordedPhrase(CapturedVoice voice, PlayedPhrase phrase)
         {
-            _samples = new float[clip.samples * clip.channels];
-            clip.GetData(_samples, 0);
-            _channels = clip.channels;
-            _frequency = clip.frequency;
+            _voice = voice;
             _phrase = phrase;
-            _clip = clip;
         }
 
         /// <summary>
@@ -44,23 +39,17 @@ namespace Assets.Scripts.UI
         {
             piano.ShowPlayed(_phrase.Root, _phrase.Keys);
 
-            RecreateClip();
+            Discard();
+            _clip = _voice.CreateClip();
             source.clip = _clip;
             source.Play();
             yield return new WaitWhile(() => source.isPlaying);
         }
 
-        private void RecreateClip()
-        {
-            Discard();
-            _clip = AudioClip.Create("RecordedPhrase", _samples.Length / _channels, _channels, _frequency, false);
-            _clip.SetData(_samples, 0);
-        }
-
         /// <summary>
         /// 声のクリップを破棄する。新しいフレーズに差し替えたあと、前のフレーズに対して呼ぶ。
-        /// クリップは録音と聞き返しのたびに作られ、Unity のオブジェクトなので参照が切れても GC では消えない。
-        /// 破棄しないと、シーンを移るまで録ったフレーズが全部メモリに残る。
+        /// クリップは聞き返しのたびに作られ、Unity のオブジェクトなので参照が切れても GC では消えない。
+        /// 破棄しないと、シーンを移るまで聞き返したフレーズが全部メモリに残る。
         /// </summary>
         public void Discard()
         {

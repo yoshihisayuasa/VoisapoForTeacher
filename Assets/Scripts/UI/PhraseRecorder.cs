@@ -225,7 +225,7 @@ namespace Assets.Scripts.UI
         {
             yield return new WaitForSeconds(RecordingRules.CaptureTailSec);
 
-            start.ExtractUntilNow((clip, phrase) => ReplaceRecordedPhrase(new RecordedPhrase(clip, phrase)));
+            start.ExtractUntilNow((voice, phrase) => ReplaceRecordedPhrase(new RecordedPhrase(voice, phrase)));
             _capturingCount.Value--;
         }
 

@@ -124,7 +124,7 @@ namespace Assets.Scripts.Infrastructure
         /// 起点を取ったあとにマイクを開き直したなら、その録音はもう残っていないので null。
         /// 開いたあとにマイクが抜かれたなら、途中で切れた声や無音が混ざりうるので null。
         /// </summary>
-        internal AudioClip ExtractSince(AudioClip markedBuffer, int startPosition, double startTime)
+        internal CapturedVoice ExtractSince(AudioClip markedBuffer, int startPosition, double startTime)
         {
             // Unity の == は破棄済みを null と同じに扱うため、参照そのもので比べる
             if (!ReferenceEquals(markedBuffer, _buffer))
@@ -155,7 +155,7 @@ namespace Assets.Scripts.Infrastructure
             {
                 return null;
             }
-            return CreateClip(start, length);
+            return ReadBuffer(start, length);
         }
 
         // 開いたときにつながっていたマイクが抜かれたか。新しく挿されただけなら、録音は続いているので false。
@@ -167,14 +167,11 @@ namespace Assets.Scripts.Infrastructure
 
         // 切り出す区間だけを読む。GetData は末尾を越えると先頭に戻って読み続けるので、
         // リングバッファの折り返しをまたぐ区間もそのまま読める。
-        private AudioClip CreateClip(int start, int length)
+        private CapturedVoice ReadBuffer(int start, int length)
         {
             var samples = new float[length * _buffer.channels];
             _buffer.GetData(samples, start);
-
-            var clip = AudioClip.Create(_buffer.name, length, _buffer.channels, _buffer.frequency, false);
-            clip.SetData(samples, 0);
-            return clip;
+            return new CapturedVoice(samples, _buffer.channels, _buffer.frequency);
         }
     }
 }

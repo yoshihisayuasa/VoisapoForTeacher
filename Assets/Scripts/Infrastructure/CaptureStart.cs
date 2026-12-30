@@ -22,7 +22,7 @@ namespace Assets.Scripts.Infrastructure
         /// 起点から現在までを切り出し、声と弾いていたフレーズを onExtracted に渡す。
         /// 切り出せなければ何もしない。
         /// </summary>
-        public abstract void ExtractUntilNow(Action<AudioClip, PlayedPhrase> onExtracted);
+        public abstract void ExtractUntilNow(Action<CapturedVoice, PlayedPhrase> onExtracted);
 
         /// <summary>起点を取ってあれば onMarked を呼ぶ。None なら何もしない。</summary>
         public abstract void WhenMarked(Action onMarked);
@@ -34,7 +34,7 @@ namespace Assets.Scripts.Infrastructure
 
         private sealed class NoStart : CaptureStart
         {
-            public override void ExtractUntilNow(Action<AudioClip, PlayedPhrase> onExtracted)
+            public override void ExtractUntilNow(Action<CapturedVoice, PlayedPhrase> onExtracted)
             {
             }
 
@@ -62,14 +62,14 @@ namespace Assets.Scripts.Infrastructure
                 _phrase = phrase;
             }
 
-            public override void ExtractUntilNow(Action<AudioClip, PlayedPhrase> onExtracted)
+            public override void ExtractUntilNow(Action<CapturedVoice, PlayedPhrase> onExtracted)
             {
-                var clip = _capture.ExtractSince(_buffer, _position, _time);
-                if (clip == null)
+                var voice = _capture.ExtractSince(_buffer, _position, _time);
+                if (voice == null)
                 {
                     return;
                 }
-                onExtracted(clip, _phrase);
+                onExtracted(voice, _phrase);
             }
 
             public override void WhenMarked(Action onMarked)
