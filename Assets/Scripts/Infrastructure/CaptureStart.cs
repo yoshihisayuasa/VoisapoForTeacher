@@ -1,6 +1,5 @@
 using Assets.Scripts.Domain.ValueObjects;
 using System;
-using UnityEngine;
 
 namespace Assets.Scripts.Infrastructure
 {
@@ -27,9 +26,9 @@ namespace Assets.Scripts.Infrastructure
         /// <summary>起点を取ってあれば onMarked を呼ぶ。None なら何もしない。</summary>
         public abstract void WhenMarked(Action onMarked);
 
-        internal static CaptureStart At(MicrophoneCapture capture, AudioClip buffer, int position, double time, PlayedPhrase phrase)
+        internal static CaptureStart At(MicrophoneCapture capture, int position, double time, PlayedPhrase phrase)
         {
-            return new MarkedStart(capture, buffer, position, time, phrase);
+            return new MarkedStart(capture, position, time, phrase);
         }
 
         private sealed class NoStart : CaptureStart
@@ -46,17 +45,13 @@ namespace Assets.Scripts.Infrastructure
         private sealed class MarkedStart : CaptureStart
         {
             private readonly MicrophoneCapture _capture;
-
-            // 起点を取ったときの録音バッファ。マイクを開き直した・破棄したか（もう切り出せないか）を見分けるために持つ。
-            private readonly AudioClip _buffer;
             private readonly int _position;
             private readonly double _time;
             private readonly PlayedPhrase _phrase;
 
-            public MarkedStart(MicrophoneCapture capture, AudioClip buffer, int position, double time, PlayedPhrase phrase)
+            public MarkedStart(MicrophoneCapture capture, int position, double time, PlayedPhrase phrase)
             {
                 _capture = capture;
-                _buffer = buffer;
                 _position = position;
                 _time = time;
                 _phrase = phrase;
@@ -64,7 +59,7 @@ namespace Assets.Scripts.Infrastructure
 
             public override void ExtractUntilNow(Action<CapturedVoice, PlayedPhrase> onExtracted)
             {
-                var voice = _capture.ExtractSince(_buffer, _position, _time);
+                var voice = _capture.ExtractSince(_position, _time);
                 if (voice == null)
                 {
                     return;

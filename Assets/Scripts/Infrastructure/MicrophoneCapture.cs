@@ -62,12 +62,10 @@ namespace Assets.Scripts.Infrastructure
 
         /// <summary>
         /// マイクを開く。開けないか、使用を拒否されていれば false。
-        /// 開くたびに新しいバッファが作られるので、前のバッファは破棄する（AudioClip は GC で消えない）。
-        /// 前のバッファで取った起点は、開き直したあとは切り出せない（null になる）ので、破棄しても問題ない。
+        /// 開くのは1つのインスタンスで1回だけ。開き直すときは Release して、新しいインスタンスを作る。
         /// </summary>
         public bool Open()
         {
-            Object.Destroy(_buffer);
             _devicesAtOpen = AvailableDevices;
             _buffer = StartMicrophone();
             _endPosition = () => Microphone.GetPosition(_deviceName);
@@ -103,7 +101,7 @@ namespace Assets.Scripts.Infrastructure
         }
 
         /// <summary>
-        /// マイクを閉じてバッファを破棄する。このマイクをもう使わないときに呼ぶ。
+        /// マイクを閉じてバッファを破棄する（AudioClip は GC で消えない）。このマイクをもう使わないときに呼ぶ。
         /// 破棄したあとは、取ってあった起点からも切り出せない（null になる）。
         /// </summary>
         public void Release()
@@ -116,18 +114,17 @@ namespace Assets.Scripts.Infrastructure
         /// <summary>これ以降を、弾き始めた phrase の1フレーズとして切り出す起点を返す。</summary>
         public CaptureStart MarkStart(PlayedPhrase phrase)
         {
-            return CaptureStart.At(this, _buffer, Microphone.GetPosition(_deviceName), Time.realtimeSinceStartupAsDouble, phrase);
+            return CaptureStart.At(this, Microphone.GetPosition(_deviceName), Time.realtimeSinceStartupAsDouble, phrase);
         }
 
         /// <summary>
         /// 起点から現在まで（閉じていれば閉じた時点まで）を切り出す。長さが無ければ null。
-        /// 起点を取ったあとにマイクを開き直したなら、その録音はもう残っていないので null。
+        /// Release したあとは、録音がもう残っていないので null。
         /// 開いたあとにマイクが抜かれたなら、途中で切れた声や無音が混ざりうるので null。
         /// </summary>
-        internal CapturedVoice ExtractSince(AudioClip markedBuffer, int startPosition, double startTime)
+        internal CapturedVoice ExtractSince(int startPosition, double startTime)
         {
-            // Unity の == は破棄済みを null と同じに扱うため、参照そのもので比べる
-            if (!ReferenceEquals(markedBuffer, _buffer))
+            if (_buffer == null)
             {
                 return null;
             }

@@ -49,7 +49,6 @@ namespace Assets.Scripts.UI
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
-            rect.SetAsLastSibling();
 
             // 透明でもクリックは受け取れる。
             cover.GetComponent<Image>().color = Color.clear;

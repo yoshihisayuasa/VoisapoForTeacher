@@ -18,7 +18,7 @@ namespace Assets.Scripts.UI
         private MicrophoneCapture _capture;
 
         // 弾き途中のフレーズの起点（そのとき弾いているフレーズも一緒に持つ）。
-        // 弾き終わり（途中で止めたときも含む）か録音の停止で取り出し、再生終了で捨てる。
+        // 弾き終わり（途中で止めたときも含む）か録音の停止で取り出し、再生終了かマイクの切り替えで捨てる。
         // 弾き途中でなければ None。
         private CaptureStart _phraseStart = CaptureStart.None;
         private readonly ReactiveProperty<RecordedPhrase> _recordedPhrase = new(null);
@@ -78,9 +78,9 @@ namespace Assets.Scripts.UI
                 return;
             }
             // 開きっぱなしのマイクは切り替え前のデバイスを掴んでいるため、閉じて差し替える。
-            // 前のマイクのバッファはもう使わないので破棄する。歌い終わりを待っているフレーズは切り出せずに捨てられるが、
+            // 前のマイクのバッファはもう使わないので破棄する。弾き途中や、歌い終わりを待っているフレーズは捨てられるが、
             // マイクの切り替えは弾いている最中には行わないので問題ない。
-            EndPhrase();
+            DiscardPhrase();
             ReplaceCapture(deviceName);
             _state.Value = _state.Value.ChangeMic(openMic: OpenCapture);
         }
@@ -190,7 +190,7 @@ namespace Assets.Scripts.UI
             return _capture.CanKeepRecording() || OpenMic();
         }
 
-        // 弾き途中の起点を、切り出さずに捨てる。中断で弾き終わりが来なかったフレーズのため。
+        // 弾き途中の起点を、切り出さずに捨てる。中断で弾き終わりが来なかったフレーズと、マイクを切り替えたときのため。
         private void DiscardPhrase()
         {
             _phraseStart.WhenMarked(() => _capturingCount.Value--);

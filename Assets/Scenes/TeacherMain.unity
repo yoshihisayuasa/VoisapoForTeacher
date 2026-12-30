@@ -3135,12 +3135,6 @@ PrefabInstance:
     m_TransformParent: {fileID: 733772013}
     m_Modifications:
     - target: {fileID: -8847363666710944674, guid: ef9a3c34d4b90754b811b12fca1a5174, type: 3}
-      propertyPath: _message
-      value: "\u751F\u5F92\u7528\u30A2\u30D7\u30EA\u306E\u30D0\u30FC\u30B8\u30E7\u30F3\u304C\u53E4\u3044\u305F\u3081\u901A\u4FE1\u304C\u3067\u304D\u307E\u305B\u3093\u3002\n\u751F\u5F92\u306B\u30A2\u30C3\u30D7\u30C7\u30FC\u30C8\u3092\u6307\u793A\u3057\u3066\u304F\u3060\u3055\u3044\u3002\n\nThe
-        student's version is outdated and cannot communicate. Please instruct the
-        student to update."
-      objectReference: {fileID: 0}
-    - target: {fileID: -8847363666710944674, guid: ef9a3c34d4b90754b811b12fca1a5174, type: 3}
       propertyPath: _observer
       value: 
       objectReference: {fileID: 2004464757}
@@ -3223,6 +3217,12 @@ PrefabInstance:
     - target: {fileID: 2382024260014244572, guid: ef9a3c34d4b90754b811b12fca1a5174, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3014846244653649433, guid: ef9a3c34d4b90754b811b12fca1a5174, type: 3}
+      propertyPath: m_text
+      value: "\u751F\u5F92\u7528\u30A2\u30D7\u30EA\u306E\u30D0\u30FC\u30B8\u30E7\u30F3\u304C\u53E4\u3044\u305F\u3081\u901A\u4FE1\u304C\u3067\u304D\u307E\u305B\u3093\u3002\n\u751F\u5F92\u306B\u30A2\u30C3\u30D7\u30C7\u30FC\u30C8\u3092\u6307\u793A\u3057\u3066\u304F\u3060\u3055\u3044\u3002\n\nThe
+        student's version is outdated and cannot communicate. Please instruct the
+        student to update."
       objectReference: {fileID: 0}
     - target: {fileID: 8036383177246884414, guid: ef9a3c34d4b90754b811b12fca1a5174, type: 3}
       propertyPath: m_Name

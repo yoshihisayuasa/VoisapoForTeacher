@@ -43,6 +43,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
         /// <summary>
         /// 保存したメロディを読み込むのは先生だけ。生徒はメロディを保存せず、弾くメロディは先生から届く。
+        /// 最初のメロディは、一覧を作り終えた MelodyListBuilder が ResetToDefault で選ぶ。
         /// </summary>
         private void Start()
         {
@@ -51,12 +52,7 @@ namespace Assets.Scripts.UI.MelodyUI
                 return;
             }
 
-            var loadedEntries = MelodyJsonLoader.LoadFromJsonResource(_jsonFileName, _legacyJsonFileName);
-            if (loadedEntries.Count > 0)
-            {
-                _melodies.AddRange(loadedEntries);
-                CurrentMelody = FindDefaultMelody();
-            }
+            _melodies.AddRange(MelodyJsonLoader.LoadFromJsonResource(_jsonFileName, _legacyJsonFileName));
         }
 
         private Melody FindDefaultMelody()

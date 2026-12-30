@@ -207,8 +207,9 @@ namespace Assets.Scripts.UI
         /// <summary>
         /// 先生がスタート画面にいる間に生徒が入室していた場合、入室の通知（StudentPresenceChanged）は
         /// この画面ができる前に届いて誰にも受け取られないため、ここで今の状態を送る。
-        /// 1フレーム待つのは、送る中身（選択中のメロディなど）が各マネージャの Start で決まるため
+        /// 1フレーム待つのは、送る中身（選択中の音源など）が各マネージャの Start で決まるため
         /// （Start の呼ばれる順序は決まっていない）。
+        /// メロディがまだ選ばれていなければここでは送らず、選ばれたとき（MelodyChanged）に送る。
         /// </summary>
         private IEnumerator ResendToStudentAlreadyInRoom()
         {

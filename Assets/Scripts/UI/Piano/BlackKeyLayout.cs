@@ -35,7 +35,6 @@ namespace Assets.Scripts.UI.Piano
         private IEnumerator RepositionAfterLayout()
         {
             yield return null;
-            Canvas.ForceUpdateCanvases();
             Reposition();
         }
 
