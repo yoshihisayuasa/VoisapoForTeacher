@@ -1458,7 +1458,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 952d4e0025dcfbd46bfd3ebd1dcb8b82, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.MelodyCreate.MelodyCreateManager
-  _mainSceneName: TeacherMain
   _draftMelodyPlayer: {fileID: 649563452}
 --- !u!4 &649563451
 Transform:

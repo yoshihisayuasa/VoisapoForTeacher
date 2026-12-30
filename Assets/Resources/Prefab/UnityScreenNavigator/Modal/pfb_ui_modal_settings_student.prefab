@@ -1426,8 +1426,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bf8744b3b8befe14da08a9da26465730, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.UI.SettingsUI
-  _recordingDeviceDropdown: {fileID: 0}
-  _soundSourceDropdown: {fileID: 0}
   _pianoScaleSlider: {fileID: 3665054097195576930}
   _closeButton: {fileID: 9102582938984568392}
 --- !u!1 &6838862791889074899
