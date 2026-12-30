@@ -17,14 +17,12 @@ namespace Assets.Scripts.UI.Piano
         [Tooltip("切り替え可能な音源セット一覧")]
         private List<PianoSoundSet> _soundSets = new();
 
-        private int _currentIndex = 0;
-
-        public int CurrentIndex => _currentIndex;
+        public int CurrentIndex { get; private set; }
 
         private readonly Subject<int> _onChanged = new();
         public Observable<int> OnChanged => _onChanged;
 
-        public float CurrentVolumeMultiplier => _soundSets[_currentIndex].VolumeMultiplier;
+        public float CurrentVolumeMultiplier => _soundSets[CurrentIndex].VolumeMultiplier;
 
         private void Awake()
         {
@@ -36,8 +34,8 @@ namespace Assets.Scripts.UI.Piano
         private void Start()
         {
             // 保存値は音源セットを減らしたアップデート後に範囲外になり得るため、必ず一覧の範囲へ丸める。
-            _currentIndex = Mathf.Clamp(SoundSourcePreference.Recall(0), 0, _soundSets.Count - 1);
-            ApplySoundSet(_soundSets[_currentIndex]);
+            CurrentIndex = Mathf.Clamp(SoundSourcePreference.Recall(0), 0, _soundSets.Count - 1);
+            ApplySoundSet(_soundSets[CurrentIndex]);
         }
 
         /// <summary>
@@ -45,11 +43,12 @@ namespace Assets.Scripts.UI.Piano
         /// </summary>
         public void SwitchTo(int index)
         {
-            _currentIndex = index;
+            CurrentIndex = index;
             SoundSourcePreference.Remember(index);
-            ApplySoundSet(_soundSets[_currentIndex]);
+            ApplySoundSet(_soundSets[index]);
             _onChanged.OnNext(index);
         }
+
         private void ApplySoundSet(PianoSoundSet soundSet)
         {
             PianoController.Instance.ApplySoundSet(soundSet);

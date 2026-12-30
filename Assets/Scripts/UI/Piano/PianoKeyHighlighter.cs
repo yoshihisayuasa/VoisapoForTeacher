@@ -10,7 +10,6 @@ namespace Assets.Scripts.UI.Piano
     public sealed class PianoKeyHighlighter
     {
         private readonly IReadOnlyDictionary<PianoNote, PianoKeyUI> _keys;
-        private PianoNote _selectedKey;
         private PianoKeyRange _highlightedRange;
 
         public PianoKeyHighlighter(IReadOnlyDictionary<PianoNote, PianoKeyUI> keys)
@@ -18,16 +17,16 @@ namespace Assets.Scripts.UI.Piano
             _keys = keys;
         }
 
-        public PianoNote SelectedKey => _selectedKey;
+        public PianoNote SelectedKey { get; private set; }
 
         public void SelectKey(PianoNote key)
         {
-            if (_selectedKey != null)
+            if (SelectedKey != null)
             {
-                GetKeyUI(_selectedKey).Deselect();
+                GetKeyUI(SelectedKey).Deselect();
             }
-            _selectedKey = key;
-            GetKeyUI(_selectedKey).Select();
+            SelectedKey = key;
+            GetKeyUI(key).Select();
         }
 
         public void SetHighlight(PianoKeyRange range)

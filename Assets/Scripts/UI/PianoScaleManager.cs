@@ -15,15 +15,14 @@ namespace Assets.Scripts.UI
 
         public static PianoScaleManager Instance { get; } = new PianoScaleManager();
 
-        private PianoScale _scale;
         private readonly Subject<PianoScale> _scaleChanged = new();
 
-        public PianoScale Scale => _scale;
+        public PianoScale Scale { get; private set; }
         public Observable<PianoScale> ScaleChanged => _scaleChanged;
 
         private PianoScaleManager()
         {
-            _scale = new PianoScale(PlayerPrefs.GetFloat(PrefsKey, PianoScale.Default));
+            Scale = new PianoScale(PlayerPrefs.GetFloat(PrefsKey, PianoScale.Default));
         }
 
         public void SetScale(float value)
@@ -36,14 +35,14 @@ namespace Assets.Scripts.UI
         /// </summary>
         public void Zoom(float delta)
         {
-            Apply(_scale.Zoom(delta));
+            Apply(Scale.Zoom(delta));
         }
 
         private void Apply(PianoScale scale)
         {
-            _scale = scale;
-            PlayerPrefs.SetFloat(PrefsKey, _scale.Value);
-            _scaleChanged.OnNext(_scale);
+            Scale = scale;
+            PlayerPrefs.SetFloat(PrefsKey, scale.Value);
+            _scaleChanged.OnNext(scale);
         }
     }
 }

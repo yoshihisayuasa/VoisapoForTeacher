@@ -12,19 +12,18 @@ namespace Assets.Scripts.UI
         private const string PrefsKey = "Volume";
 
         public static VolumeManager Instance { get; } = new VolumeManager();
-        private Volume _volume;
 
-        public Volume Volume => _volume;
+        public Volume Volume { get; private set; }
 
         private VolumeManager()
         {
-            _volume = new Volume(PlayerPrefs.GetFloat(PrefsKey, 1f));
+            Volume = new Volume(PlayerPrefs.GetFloat(PrefsKey, 1f));
         }
 
         public void SetVolume(float value)
         {
-            _volume = new Volume(value);
-            PlayerPrefs.SetFloat(PrefsKey, _volume.Value);
+            Volume = new Volume(value);
+            PlayerPrefs.SetFloat(PrefsKey, Volume.Value);
         }
     }
 }

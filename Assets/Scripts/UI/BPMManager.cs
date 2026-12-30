@@ -7,28 +7,25 @@ namespace Assets.Scripts.UI
     {
         public static BPMManager Instance { get; } = new BPMManager();
 
-        private BPM _bpm = new(120);
-        private readonly Subject<BPM> _bpmChanged = new();
-        public Observable<BPM> BpmChanged => _bpmChanged;
-
-        public float SecondPerBeat => _bpm.SecondPerBeat;
-        public float KeyFadeOutSeconds => _bpm.KeyFadeOutSeconds;
-
         /// <summary>
         /// 現在のテンポ。
         /// </summary>
-        public BPM Current => _bpm;
+        public BPM Current { get; private set; } = new(120);
 
+        private readonly Subject<BPM> _bpmChanged = new();
+        public Observable<BPM> BpmChanged => _bpmChanged;
+
+        public float SecondPerBeat => Current.SecondPerBeat;
+        public float KeyFadeOutSeconds => Current.KeyFadeOutSeconds;
 
         public void Increment()
         {
-            _bpm = _bpm.Increment();
-            _bpmChanged.OnNext(_bpm);
+            Apply(Current.Increment());
         }
+
         public void Decrement()
         {
-            _bpm = _bpm.Decrement();
-            _bpmChanged.OnNext(_bpm);
+            Apply(Current.Decrement());
         }
 
         /// <summary>
@@ -36,9 +33,13 @@ namespace Assets.Scripts.UI
         /// </summary>
         public void SetValue(int value)
         {
-            _bpm = new BPM(value);
-            _bpmChanged.OnNext(_bpm);
+            Apply(new BPM(value));
         }
 
+        private void Apply(BPM bpm)
+        {
+            Current = bpm;
+            _bpmChanged.OnNext(bpm);
+        }
     }
 }
