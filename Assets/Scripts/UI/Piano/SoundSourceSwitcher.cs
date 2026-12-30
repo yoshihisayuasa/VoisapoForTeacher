@@ -33,8 +33,7 @@ namespace Assets.Scripts.UI.Piano
 
         private void Start()
         {
-            // 保存値は音源セットを減らしたアップデート後に範囲外になり得るため、必ず一覧の範囲へ丸める。
-            CurrentIndex = Mathf.Clamp(SoundSourcePreference.Recall(0), 0, _soundSets.Count - 1);
+            CurrentIndex = ClampToAvailable(SoundSourcePreference.Recall(0));
             PianoController.Instance.ApplySoundSet(_soundSets[CurrentIndex]);
         }
 
@@ -43,10 +42,16 @@ namespace Assets.Scripts.UI.Piano
         /// </summary>
         public void SwitchTo(int index)
         {
-            CurrentIndex = index;
-            SoundSourcePreference.Remember(index);
-            PianoController.Instance.ApplySoundSet(_soundSets[index]);
-            _onChanged.OnNext(index);
+            CurrentIndex = ClampToAvailable(index);
+            SoundSourcePreference.Remember(CurrentIndex);
+            PianoController.Instance.ApplySoundSet(_soundSets[CurrentIndex]);
+            _onChanged.OnNext(CurrentIndex);
+        }
+
+        // 音源セットを減らしたアップデート後は、保存値や、古いアプリの先生から届く番号が範囲外になり得る。
+        private int ClampToAvailable(int index)
+        {
+            return Mathf.Clamp(index, 0, _soundSets.Count - 1);
         }
     }
 }
