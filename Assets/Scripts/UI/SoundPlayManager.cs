@@ -5,7 +5,7 @@ namespace Assets.Scripts.UI
     /// <summary>
     /// 「音を再生する側か」の状態を保持・通知する純粋な状態オブジェクト。
     /// UI も Unity ライフサイクルも持たないため、先生・生徒どちらのビルドからも参照できる。
-    /// 先生ビルドは SoundPlayUI（UI/入力）が、生徒ビルドは PianoNetworkGateway（受信）が駆動する。
+    /// 先生ビルドは SoundPlayUI（UI/入力）が、生徒ビルドは NetworkEventRouter（受信）が駆動する。
     /// </summary>
     public sealed class SoundPlayManager
     {

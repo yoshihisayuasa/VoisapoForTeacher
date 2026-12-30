@@ -137,7 +137,7 @@ namespace Assets.Scripts.UI.MelodyUI
 
         /// <summary>
         /// 演奏として終了する。演奏済み色を保持する。
-        /// 弾き終わり・離鍵・退室から使う。停止操作とその受信は StopByOperation を使う。
+        /// 弾き終わりと離鍵から使う。停止操作とその受信、生徒の入退室では StopByOperation を使う。
         /// </summary>
         public void FinishMelody()
         {
