@@ -1,108 +1,74 @@
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace Assets.Scripts.UI.Piano
 {
     /// <summary>
     /// ScrollRect 上の任意のキー範囲を画面内に収める（または中央に置く）計算を担う静的クラス。
+    /// 鍵盤全体が viewport に収まっているときは、どちらも 0f を返す。
     /// </summary>
     public static class ScrollRectRangeVisualizer
     {
         /// <summary>
-        /// minKeyRT と maxKeyRT の範囲が viewport に収まるための
+        /// minKey から maxKey までの範囲が viewport に収まるための
         /// horizontalNormalizedPosition を計算して返す。
-        /// 既に表示範囲内であれば currentNormalized をそのまま返す。
-        /// content width &lt;= viewport width のときは 0f を返す。
+        /// 既に表示範囲内であれば今の位置をそのまま返す。
         /// </summary>
-        public static float CalcNormalizedPosition(
-            RectTransform content,
-            RectTransform viewport,
-            RectTransform minKeyRT,
-            RectTransform maxKeyRT,
-            float currentNormalized)
+        public static float CalcNormalizedPosition(ScrollRect scrollRect, RectTransform minKey, RectTransform maxKey)
         {
-            float contentScaleX = ScrollRectGeometry.ScaleX(content);
-            float visualContentWidth = content.rect.width * contentScaleX;
-            float visualViewportWidth = viewport.rect.width;
-            if (visualContentWidth <= visualViewportWidth)
+            float scrollable = ScrollRectGeometry.ScrollableWidth(scrollRect);
+            if (scrollable <= 0f)
             {
                 return 0f;
             }
 
-            float visualScrollable = visualContentWidth - visualViewportWidth;
+            float current = scrollRect.horizontalNormalizedPosition;
+            float currentLeft = current * scrollable;
+            float currentRight = currentLeft + scrollRect.viewport.rect.width;
 
-            GetKeyEdgesVisual(minKeyRT, content, contentScaleX, out float minLeft, out _);
-            GetKeyEdgesVisual(maxKeyRT, content, contentScaleX, out _, out float maxRight);
-
-            float currentLeft = currentNormalized * visualScrollable;
-            float currentRight = currentLeft + visualViewportWidth;
-
-            bool minOutsideLeft = minLeft < currentLeft;
-            bool maxOutsideRight = maxRight > currentRight;
-
-            if (!minOutsideLeft && !maxOutsideRight)
+            var (minLeft, _) = VisualEdgesOf(minKey, scrollRect.content);
+            var (_, maxRight) = VisualEdgesOf(maxKey, scrollRect.content);
+            if (currentLeft <= minLeft && maxRight <= currentRight)
             {
-                return currentNormalized;
+                return current;
             }
 
-            return CalcCenteredNormalizedPosition(content, viewport, minKeyRT, maxKeyRT);
+            return CalcCenteredNormalizedPosition(scrollRect, minKey, maxKey);
         }
 
         /// <summary>
-        /// minKeyRT と maxKeyRT の範囲の中心が viewport の中央に来るための
+        /// minKey の中心と maxKey の中心の中間が viewport の中央に来るための
         /// horizontalNormalizedPosition を計算して返す。
         /// 鍵盤の端より先は見せられないので、端に近い範囲は中央に来ないことがある。
-        /// content width &lt;= viewport width のときは 0f を返す。
         /// </summary>
-        public static float CalcCenteredNormalizedPosition(
-            RectTransform content,
-            RectTransform viewport,
-            RectTransform minKeyRT,
-            RectTransform maxKeyRT)
+        public static float CalcCenteredNormalizedPosition(ScrollRect scrollRect, RectTransform minKey, RectTransform maxKey)
         {
-            float contentScaleX = ScrollRectGeometry.ScaleX(content);
-            float visualViewportWidth = viewport.rect.width;
-            float visualScrollable = content.rect.width * contentScaleX - visualViewportWidth;
-            if (visualScrollable <= 0f)
+            float scrollable = ScrollRectGeometry.ScrollableWidth(scrollRect);
+            if (scrollable <= 0f)
             {
                 return 0f;
             }
 
-            float minCenterX = GetKeyCenterLocalX(minKeyRT, content);
-            float maxCenterX = GetKeyCenterLocalX(maxKeyRT, content);
+            var (minLeft, minRight) = VisualEdgesOf(minKey, scrollRect.content);
+            var (maxLeft, maxRight) = VisualEdgesOf(maxKey, scrollRect.content);
+            float rangeCenter = (minLeft + minRight + maxLeft + maxRight) / 4f;
 
-            float contentWidth = content.rect.width;
-            float pivotOffset = contentWidth * content.pivot.x;
-            float minCenterLeftBasis = minCenterX + pivotOffset;
-            float maxCenterLeftBasis = maxCenterX + pivotOffset;
-
-            float rangeCenterX = (minCenterLeftBasis + maxCenterLeftBasis) * 0.5f;
-            float visualRangeCenter = rangeCenterX * contentScaleX;
-
-            float visualDesiredLeft = visualRangeCenter - visualViewportWidth * 0.5f;
-            visualDesiredLeft = Mathf.Clamp(visualDesiredLeft, 0f, visualScrollable);
-
-            return visualDesiredLeft / visualScrollable;
+            float desiredLeft = rangeCenter - scrollRect.viewport.rect.width / 2f;
+            return Mathf.Clamp01(desiredLeft / scrollable);
         }
 
-        private static float GetKeyCenterLocalX(RectTransform rt, RectTransform content)
+        /// <summary>鍵盤の左端と右端の、content の左端から測った見た目上の位置。</summary>
+        private static (float left, float right) VisualEdgesOf(RectTransform key, RectTransform content)
         {
-            Vector3[] corners = new Vector3[4];
-            rt.GetWorldCorners(corners);
-            var worldCenter = (corners[0] + corners[2]) * 0.5f;
-            return content.InverseTransformPoint(worldCenter).x;
-        }
+            var corners = new Vector3[4];
+            key.GetWorldCorners(corners);
+            return (ToVisualX(corners[0]), ToVisualX(corners[2]));
 
-        private static void GetKeyEdgesVisual(RectTransform rt, RectTransform content,
-            float scaleX, out float left, out float right)
-        {
-            Vector3[] corners = new Vector3[4];
-            rt.GetWorldCorners(corners);
-            Vector3 bl = content.InverseTransformPoint(corners[0]);
-            Vector3 tr = content.InverseTransformPoint(corners[2]);
-
-            float pivotOffset = content.rect.width * content.pivot.x;
-            left = (bl.x + pivotOffset) * scaleX;
-            right = (tr.x + pivotOffset) * scaleX;
+            float ToVisualX(Vector3 worldPoint)
+            {
+                float pivotOffset = content.rect.width * content.pivot.x;
+                return (content.InverseTransformPoint(worldPoint).x + pivotOffset) * content.localScale.x;
+            }
         }
     }
 }

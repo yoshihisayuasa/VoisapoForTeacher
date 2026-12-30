@@ -81,14 +81,13 @@ public sealed class PianoScrollController : MonoBehaviour, IPointerDownHandler, 
 
     private void ScrollByKeys(int keyCount)
     {
-        float contentWidth = ScrollRectGeometry.VisualContentWidth(pianoScrollRect);
-        float scrollable = contentWidth - pianoScrollRect.viewport.rect.width;
+        float scrollable = ScrollRectGeometry.ScrollableWidth(pianoScrollRect);
         if (scrollable <= 0f)
         {
             return;
         }
 
-        float singleKeyWidth = contentWidth / PianoController.Instance.KeyCount;
+        float singleKeyWidth = ScrollRectGeometry.VisualContentWidth(pianoScrollRect) / PianoController.Instance.KeyCount;
         float delta = keyCount * singleKeyWidth / scrollable;
         pianoScrollRect.horizontalNormalizedPosition =
             Mathf.Clamp01(pianoScrollRect.horizontalNormalizedPosition + delta);

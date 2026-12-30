@@ -24,13 +24,13 @@ namespace Assets.Scripts.UI.Piano
             _scrollRect.content.localScale = new Vector3(PianoScaleManager.Instance.Scale.Value, 1f, 1f);
 
             PianoScaleManager.Instance.ScaleChanged
-                .Subscribe(scale => ApplyScale(scale))
+                .Subscribe(ApplyScale)
                 .AddTo(this);
         }
 
         private void Update()
         {
-            float wheel = ScrollWheelInput.ReadScroll() * _wheelSensitivity; // 係数は要調整
+            float wheel = ScrollWheelInput.ReadScroll() * _wheelSensitivity;
 
             if (ScrollWheelInput.IsCtrlOrCommandPressed() && Mathf.Abs(wheel) > 0.0f)
             {
@@ -40,32 +40,20 @@ namespace Assets.Scripts.UI.Piano
 
         private void ApplyScale(PianoScale scale)
         {
-            const float focusViewportFactor = 0.5f;
             var content = _scrollRect.content;
-            var viewport = _scrollRect.viewport;
+            float halfViewport = _scrollRect.viewport.rect.width / 2f;
 
-            float contentWidth = content.rect.width;
-            float viewportWidth = viewport.rect.width;
+            // いま画面の中央にある位置を、倍率を掛ける前の content 上の位置で控えておく。
+            float currentLeft = _scrollRect.horizontalNormalizedPosition * ScrollRectGeometry.ScrollableWidth(_scrollRect);
+            float centerX = (currentLeft + halfViewport) / content.localScale.x;
 
-            float oldScale = ScrollRectGeometry.ScaleX(content);
-            float oldVisualContentWidth = contentWidth * oldScale;
-            float oldScrollable = Mathf.Max(oldVisualContentWidth - viewportWidth, 0f);
-
-            float currentLeft = (oldScrollable > 0f)
-                ? _scrollRect.horizontalNormalizedPosition * oldScrollable : 0f;
-
-            float focusLeftBasis = currentLeft + viewportWidth * focusViewportFactor;
-            float focusContentXUnscaled = focusLeftBasis / oldScale;
             content.localScale = new Vector3(scale.Value, 1f, 1f);
 
-            float newVisualContentWidth = contentWidth * scale.Value;
-            float newScrollable = Mathf.Max(0f, newVisualContentWidth - viewportWidth);
-
-            float desiredLeft = focusContentXUnscaled * scale.Value - viewportWidth * focusViewportFactor;
-            desiredLeft = Mathf.Clamp(desiredLeft, 0f, newScrollable);
-
-            float normalized = (newScrollable > 0f) ? desiredLeft / newScrollable : 0f;
-            _scrollRect.horizontalNormalizedPosition = normalized;
+            // 控えた位置がまた中央に来るようにスクロールする。
+            float scrollable = ScrollRectGeometry.ScrollableWidth(_scrollRect);
+            _scrollRect.horizontalNormalizedPosition = scrollable > 0f
+                ? Mathf.Clamp01((centerX * scale.Value - halfViewport) / scrollable)
+                : 0f;
         }
     }
 }

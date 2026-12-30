@@ -139,11 +139,7 @@ namespace Assets.Scripts.UI.Piano
 
             var keyRT = (RectTransform)GetKeyUI(PianoNote.DefaultRoot).transform;
             _scrollRect.horizontalNormalizedPosition =
-                ScrollRectRangeVisualizer.CalcCenteredNormalizedPosition(
-                    _scrollRect.content,
-                    _scrollRect.viewport,
-                    keyRT,
-                    keyRT);
+                ScrollRectRangeVisualizer.CalcCenteredNormalizedPosition(_scrollRect, keyRT, keyRT);
         }
 
         private void OnDestroy()
@@ -244,12 +240,7 @@ namespace Assets.Scripts.UI.Piano
             var maxRT = (RectTransform)GetKeyUI(range.Max).transform;
 
             _scrollRect.horizontalNormalizedPosition =
-                ScrollRectRangeVisualizer.CalcNormalizedPosition(
-                    _scrollRect.content,
-                    _scrollRect.viewport,
-                    minRT,
-                    maxRT,
-                    _scrollRect.horizontalNormalizedPosition);
+                ScrollRectRangeVisualizer.CalcNormalizedPosition(_scrollRect, minRT, maxRT);
         }
 
         private PianoKeyUI GetKeyUI(PianoNote pressedKey)
