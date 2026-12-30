@@ -36,39 +36,26 @@ namespace Assets.Scripts.UI.LessonRoom
         private void Start()
         {
             PhotonClientSetup.Apply();
-            IssueOnArrivalAsync().Forget();
+
+            // レッスンから戻ってきたときは前回の接続を手放し、切断が終わってから発行する
+            // （切断中は ConnectUsingSettings が Photon に断られるため）。
+            IssueAfterAsync(DisconnectAsync().AttachExternalCancellation(_issuing.Token)).Forget();
         }
 
         /// <summary>
-        /// 画面に入ったら ID を発行する。レッスンから戻ってきたときは前回の接続を手放し、
-        /// 切断が終わってから発行する（切断中は ConnectUsingSettings が Photon に断られるため）。
+        /// wait が終わったら、接続してルームIDを発行する。待つ間に取りやめられたら何もしない。
+        /// 結果は OnRoomCreated か OnConnectionError で通知する。
+        /// 呼ぶのは画面に入ったときと再接続のときだけで、どちらも切断が終わってから接続するので、Photon に断られない。
         /// </summary>
-        private async UniTaskVoid IssueOnArrivalAsync()
+        private static async UniTaskVoid IssueAfterAsync(UniTask wait)
         {
-            var canceled = await DisconnectAsync()
-                .AttachExternalCancellation(_issuing.Token)
-                .SuppressCancellationThrow();
+            bool canceled = await wait.SuppressCancellationThrow();
             if (canceled)
             {
                 return;
             }
 
-            Issue();
-        }
-
-        /// <summary>
-        /// 接続に失敗したり切れたりしたあと、間を置いて接続し直す。
-        /// </summary>
-        private async UniTaskVoid RetryAsync()
-        {
-            var canceled = await UniTask.Delay(_retryInterval, cancellationToken: _issuing.Token)
-                .SuppressCancellationThrow();
-            if (canceled)
-            {
-                return;
-            }
-
-            Issue();
+            PhotonNetwork.ConnectUsingSettings();
         }
 
         private void OnDestroy()
@@ -85,15 +72,6 @@ namespace Assets.Scripts.UI.LessonRoom
 
             _onRoomCreated.Dispose();
             _onConnectionError.Dispose();
-        }
-
-        /// <summary>
-        /// 接続してルームIDを発行する。結果は OnRoomCreated か OnConnectionError で通知する。
-        /// 呼ぶのは切断が終わったあとだけ（画面に入ったときと再接続）なので、接続は Photon に断られない。
-        /// </summary>
-        private void Issue()
-        {
-            PhotonNetwork.ConnectUsingSettings();
         }
 
         /// <summary>
@@ -136,7 +114,7 @@ namespace Assets.Scripts.UI.LessonRoom
             }
 
             _onConnectionError.OnNext(Unit.Default);
-            RetryAsync().Forget();
+            IssueAfterAsync(UniTask.Delay(_retryInterval, cancellationToken: _issuing.Token)).Forget();
         }
 
         public override void OnConnectedToMaster()
