@@ -31,7 +31,7 @@ namespace Assets.Scripts.UI.Piano
             Instance = this;
         }
 
-        public IReadOnlyList<string> SoundSetNames => _soundSets.Select(set => set.SetName).ToList();
+        public List<string> SoundSetNames => _soundSets.Select(set => set.SetName).ToList();
 
         private void Start()
         {

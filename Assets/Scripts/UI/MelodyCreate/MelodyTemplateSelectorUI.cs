@@ -1,6 +1,7 @@
 using Assets.Scripts.Domain.Entities;
 using Assets.Scripts.Infrastructure;
 using System.Collections.Generic;
+using System.Linq;
 using TMPro;
 using UnityEngine;
 
@@ -20,25 +21,23 @@ namespace Assets.Scripts.UI.MelodyCreate
         {
             _templates = MelodyTemplateLoader.LoadTemplates();
             PopulateDropdown();
-            _dropdown.onValueChanged.AddListener(OnValueChanged); // 初期値セット後に登録
+            _dropdown.onValueChanged.AddListener(OnValueChanged);
         }
 
         private void PopulateDropdown()
         {
-            var options = new List<TMP_Dropdown.OptionData> { new("") };
-            foreach (var template in _templates)
-            {
-                options.Add(new(template.Name));
-            }
+            // 先頭は「未選択」を表す空の項目。テンプレートはその後ろに並ぶので、番号が1つずれる。
+            var options = new List<string> { "" };
+            options.AddRange(_templates.Select(template => template.Name));
 
             _dropdown.ClearOptions();
             _dropdown.AddOptions(options);
             ResetSelection();
         }
 
+        // 普段は未選択に戻してあるので、先頭の空の項目を選んでも呼ばれない（index は必ず 1 以上）。
         private void OnValueChanged(int index)
         {
-            if (index == 0) return;
             MelodyCreateManager.Instance.LoadTemplate(_templates[index - 1]);
             ResetSelection();
         }
@@ -49,8 +48,7 @@ namespace Assets.Scripts.UI.MelodyCreate
         /// </summary>
         private void ResetSelection()
         {
-            _dropdown.value = 0;
-            _dropdown.RefreshShownValue();
+            _dropdown.SetValueWithoutNotify(0);
             _dropdown.captionText.text = CaptionLabel.ForCurrentLanguage();
         }
     }

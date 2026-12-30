@@ -1,5 +1,6 @@
 using Assets.Scripts.Infrastructure;
 using Assets.Scripts.UI.Piano;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
@@ -29,33 +30,24 @@ namespace Assets.Scripts.UI
 
         private void InitializeRecordingDeviceDropdown()
         {
-            _recordingDeviceDropdown.ClearOptions();
-
             _recordingDevices = MicrophoneCapture.AvailableDevices;
-            _recordingDeviceDropdown.options.Add(new TMP_Dropdown.OptionData(DefaultDeviceLabel.ForCurrentLanguage()));
-            foreach (var device in _recordingDevices)
-            {
-                _recordingDeviceDropdown.options.Add(new TMP_Dropdown.OptionData(device));
-            }
+
+            var options = new List<string> { DefaultDeviceLabel.ForCurrentLanguage() };
+            options.AddRange(_recordingDevices);
+            _recordingDeviceDropdown.ClearOptions();
+            _recordingDeviceDropdown.AddOptions(options);
 
             // 開いただけでは録音のマイクを変えない（変えると録っている途中のフレーズが捨てられる）。今使っているマイクを表示するだけ。
             // 既定のマイクは -1 なので、1 を足すと先頭の「既定のマイク」になる。
             _recordingDeviceDropdown.SetValueWithoutNotify(PhraseRecorder.Instance.IndexOfDeviceIn(_recordingDevices) + 1);
-            _recordingDeviceDropdown.RefreshShownValue();
             _recordingDeviceDropdown.onValueChanged.AddListener(OnRecordingDeviceSelected);
         }
 
         private void InitializeSoundSourceDropdown()
         {
             _soundSourceDropdown.ClearOptions();
-
-            foreach (var name in SoundSourceSwitcher.Instance.SoundSetNames)
-            {
-                _soundSourceDropdown.options.Add(new TMP_Dropdown.OptionData(name));
-            }
-
-            _soundSourceDropdown.value = SoundSourceSwitcher.Instance.CurrentIndex;
-            _soundSourceDropdown.RefreshShownValue();
+            _soundSourceDropdown.AddOptions(SoundSourceSwitcher.Instance.SoundSetNames);
+            _soundSourceDropdown.SetValueWithoutNotify(SoundSourceSwitcher.Instance.CurrentIndex);
             _soundSourceDropdown.onValueChanged.AddListener(OnSoundSourceSelected);
         }
 
