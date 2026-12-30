@@ -20,18 +20,9 @@ namespace Assets.Scripts.Domain.Modules
     {
         /// <summary>
         /// 音源側の交代直後に空ける最小間隔（秒）。
-        /// 間の長さを目で追えるよう、デバッグ中だけ長めに取る。
-        ///
         /// 両端末で必ず同じ値になっていなければならない（食い違うと音と鍵盤表示がズレる）。
-        /// そのため切り替えはエディタ設定ではなくビルド設定に紐づけてある。
-        /// デバッグ時は生徒アプリも Development Build でビルドすること
-        /// （先生＝エディタ／生徒＝リリースビルド の組み合わせでは値が食い違う）。
         /// </summary>
-#if DEVELOPMENT_BUILD || UNITY_EDITOR
-        private const float HandoverGapSeconds = 2.0f;
-#else
         private const float HandoverGapSeconds = 0.3f;
-#endif
 
         // BeginSession で始めたセッションを、まだ EndSession で閉じていないか（交代待ちの間も含む）。
         // セッションの後の最初の EndSession だけが終了を記録し、2回目以降は何もしない。
