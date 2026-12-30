@@ -82,31 +82,34 @@ namespace Assets.Scripts.UI.Piano
             // すべての購読者が確定後の SelectedKey を読めるようにする。
             // 先生はポインタ押下も起点になるが、生徒のポインタ押下はメロディ・選択・ハイライトへは流さず、
             // 下の単音ローカル再生だけに使う（生徒がこのパイプラインへ流すのはネットワーク受信＝_keyClicksのみ）。
-            Observable<PianoNote> rootKeyPresses = AppMode.IsTeacher? pointerDowns.Merge(_keyClicks) : _keyClicks;
+            Observable<PianoNote> rootKeyPresses;
+            if (AppMode.IsTeacher)
+            {
+                rootKeyPresses = pointerDowns.Merge(_keyClicks);
+                OnAnyKeyUpAsObservable = pointerUps.Merge(_keyUps);
+
+                // 先生はマウスホバーで根音を移動できる（キーボード操作＝MoveSelectionと対称）。
+                // 選択への追従（ハイライト更新等）は OnSelectionChanged の購読側が行う。
+                // 生徒はホバーで選択を動かさない。
+                pointerEnters.Subscribe(SelectKey).AddTo(this);
+            }
+            else
+            {
+                rootKeyPresses = _keyClicks;
+                OnAnyKeyUpAsObservable = _keyUps;
+
+                // 生徒は鍵盤を押している間だけ、その鍵盤の音をローカルで鳴らす（ハイライト無し）。
+                pointerDowns.Subscribe(_playback.PlayKeySound).AddTo(this);
+                pointerUps.Subscribe(_playback.StopKeySound).AddTo(this);
+            }
+
             rootKeyPresses.Subscribe(note =>
             {
                 SelectKey(note);
                 _rootKeyPressed.OnNext(note);
             }).AddTo(this);
 
-            OnAnyKeyUpAsObservable = AppMode.IsTeacher ? pointerUps.Merge(_keyUps) : _keyUps;
-
-            // 先生はマウスホバーで根音を移動できる（キーボード操作＝MoveSelectionと対称）。
-            // 選択への追従（ハイライト更新等）は OnSelectionChanged の購読側が行う。
-            // 生徒はホバーで選択を動かさない。
-            if (AppMode.IsTeacher)
-            {
-                pointerEnters.Subscribe(SelectKey).AddTo(this);
-            }
-
-            // 生徒は鍵盤を押している間だけ、その鍵盤の音をローカルで鳴らす（ハイライト無し）。
-            if (!AppMode.IsTeacher)
-            {
-                pointerDowns.Subscribe(_playback.PlayKeySound).AddTo(this);
-                pointerUps.Subscribe(_playback.StopKeySound).AddTo(this);
-            }
-
-            // ネットワーク送信はインフラ層（PianoNetworkGateway）が公開ストリームを購読して行う。
+            // ネットワーク送信は NetworkEventRouter が公開ストリームを購読して行う。
             // このクラスはネットワークの存在を知らない。
         }
 
