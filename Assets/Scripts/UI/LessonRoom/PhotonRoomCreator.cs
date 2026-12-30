@@ -1,15 +1,11 @@
 using Assets.Scripts.Domain.StaticValues;
 using Assets.Scripts.Domain.ValueObjects;
-using Assets.Scripts.Infrastructure;
-using Assets.Scripts.UI;
 using Cysharp.Threading.Tasks;
-using ExitGames.Client.Photon;
 using Photon.Pun;
 using Photon.Realtime;
 using R3;
 using System;
 using System.Threading;
-using UnityEngine;
 
 namespace Assets.Scripts.UI.LessonRoom
 {
@@ -21,8 +17,6 @@ namespace Assets.Scripts.UI.LessonRoom
     /// </summary>
     public sealed class PhotonRoomCreator : MonoBehaviourPunCallbacks
     {
-        private const string _gameVersion = "0.1";
-
         // つながらない間は接続枠を使わないので、回数の上限は設けずにこの間隔で試し続ける。
         private static readonly TimeSpan _retryInterval = TimeSpan.FromSeconds(3);
 
@@ -36,19 +30,12 @@ namespace Assets.Scripts.UI.LessonRoom
         private readonly Subject<RoomId> _onRoomCreated = new();
         public Observable<RoomId> OnRoomCreated => _onRoomCreated;
 
-        private readonly Subject<string> _onConnectionError = new();
-        public Observable<string> OnConnectionError => _onConnectionError;
+        private readonly Subject<Unit> _onConnectionError = new();
+        public Observable<Unit> OnConnectionError => _onConnectionError;
 
         private void Start()
         {
-            PhotonNetwork.GameVersion = _gameVersion;
-
-            // 生徒が入室時に確認できるよう、先生のアプリバージョンを公開する。
-            PhotonNetwork.LocalPlayer.SetCustomProperties(new Hashtable
-            {
-                { VersionObserver.VersionKey, CurrentAppVersion.Value.ToString() }
-            });
-
+            PhotonClientSetup.Apply();
             IssueOnArrivalAsync().Forget();
         }
 
@@ -148,7 +135,7 @@ namespace Assets.Scripts.UI.LessonRoom
                 return;
             }
 
-            _onConnectionError.OnNext(cause.ToString());
+            _onConnectionError.OnNext(Unit.Default);
             RetryAsync().Forget();
         }
 

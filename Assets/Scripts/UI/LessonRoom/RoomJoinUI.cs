@@ -42,7 +42,7 @@ namespace Assets.Scripts.UI.LessonRoom
                 .AddTo(this);
 
             _photonRoomJoiner.OnRoomLeft
-                .Subscribe(_ => OnLeft())
+                .Subscribe(_ => ResetToLoggedOut())
                 .AddTo(this);
 
             _photonRoomJoiner.OnRoomNotFound
@@ -54,7 +54,7 @@ namespace Assets.Scripts.UI.LessonRoom
                 .AddTo(this);
 
             _photonRoomJoiner.OnConnectionError
-                .Subscribe(_ => OnDisconnected())
+                .Subscribe(_ => ResetToLoggedOut())
                 .AddTo(this);
 
             RefreshButton();
@@ -111,7 +111,7 @@ namespace Assets.Scripts.UI.LessonRoom
             RefreshButton();
         }
 
-        private void OnLeft()
+        private void ResetToLoggedOut()
         {
             _isJoined = false;
             _isBusy = false;
@@ -123,13 +123,6 @@ namespace Assets.Scripts.UI.LessonRoom
             _isBusy = false;
             RefreshButton();
             ConfirmModalUI.Show(body.ForCurrentLanguage());
-        }
-
-        private void OnDisconnected()
-        {
-            _isJoined = false;
-            _isBusy = false;
-            RefreshButton();
         }
     }
 }

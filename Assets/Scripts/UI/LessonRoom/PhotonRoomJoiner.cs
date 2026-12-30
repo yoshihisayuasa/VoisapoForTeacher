@@ -1,17 +1,12 @@
 using Assets.Scripts.Domain.ValueObjects;
-using Assets.Scripts.Infrastructure;
 using R3;
 using Photon.Pun;
 using Photon.Realtime;
-using UnityEngine;
-using ExitGames.Client.Photon;
 
 namespace Assets.Scripts.UI.LessonRoom
 {
     public sealed class PhotonRoomJoiner : MonoBehaviourPunCallbacks
     {
-        private const string _gameVersion = "0.1";
-
         private RoomId _roomId;
         private bool _wantsToJoin;
 
@@ -31,13 +26,8 @@ namespace Assets.Scripts.UI.LessonRoom
         private readonly Subject<Unit> _onRoomLeft = new();
         public Observable<Unit> OnRoomLeft => _onRoomLeft;
 
-        private readonly Subject<string> _onConnectionError = new();
-        public Observable<string> OnConnectionError => _onConnectionError;
-
-        private void Awake()
-        {
-            PhotonNetwork.GameVersion = _gameVersion;
-        }
+        private readonly Subject<Unit> _onConnectionError = new();
+        public Observable<Unit> OnConnectionError => _onConnectionError;
 
         private void OnDestroy()
         {
@@ -53,11 +43,7 @@ namespace Assets.Scripts.UI.LessonRoom
             _roomId = roomId;
             _wantsToJoin = true;
 
-            var props = new Hashtable
-            {
-                { VersionObserver.VersionKey, CurrentAppVersion.Value.ToString() }
-            };
-            PhotonNetwork.LocalPlayer.SetCustomProperties(props);
+            PhotonClientSetup.Apply();
 
             if (PhotonNetwork.IsConnectedAndReady)
             {
@@ -105,7 +91,7 @@ namespace Assets.Scripts.UI.LessonRoom
 
         public override void OnDisconnected(DisconnectCause cause)
         {
-            _onConnectionError.OnNext(cause.ToString());
+            _onConnectionError.OnNext(Unit.Default);
         }
     }
 }
