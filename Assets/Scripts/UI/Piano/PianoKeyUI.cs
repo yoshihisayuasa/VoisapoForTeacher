@@ -94,6 +94,7 @@ namespace Assets.Scripts.UI.Piano
         public void ClearRangeEdge()
         {
             _rangeEdge = RangeEdge.None;
+            _isRangeEdgeNewer = false;
             UpdateVisual();
         }
 
@@ -109,6 +110,11 @@ namespace Assets.Scripts.UI.Piano
             UpdateVisual();
         }
 
+        private void UpdateVisual()
+        {
+            _keyLabelBg.color = CurrentColor();
+        }
+
         /// <summary>
         /// 「選択（根音）」と「範囲の端（Min/Max）」は独立した状態として保持し、
         /// 同じ鍵盤に重なったときの優先順位はここで一元的に解決する。
@@ -116,41 +122,29 @@ namespace Assets.Scripts.UI.Piano
         /// 「演奏済み」と「範囲の端」は、後から付いたほうを優先する。弾き終えた鍵盤は演奏済みの色になり、
         /// そのあと根音を動かせば、新しい範囲の目印が見える。
         /// </summary>
-        private void UpdateVisual()
+        private Color CurrentColor()
         {
             if (_playbackState == PlaybackState.Playing)
             {
-                _keyLabelBg.color = AppColors.PianoKeyPlaying;
-                return;
+                return AppColors.PianoKeyPlaying;
             }
 
             if (_isSelected)
             {
-                _keyLabelBg.color = AppColors.Accent;
-                return;
+                return AppColors.Accent;
             }
 
             if (_playbackState == PlaybackState.Played && !_isRangeEdgeNewer)
             {
-                _keyLabelBg.color = AppColors.PianoKeyPlayed;
-                return;
+                return AppColors.PianoKeyPlayed;
             }
 
-            if (_rangeEdge == RangeEdge.Min)
+            return _rangeEdge switch
             {
-                _keyLabelBg.color = AppColors.PianoKeyMin;
-                return;
-            }
-
-            if (_rangeEdge == RangeEdge.Max)
-            {
-                _keyLabelBg.color = AppColors.PianoKeyMax;
-                return;
-            }
-
-            _keyLabelBg.color = _playbackState == PlaybackState.Played
-                ? AppColors.PianoKeyPlayed
-                : _defaultColor;
+                RangeEdge.Min => AppColors.PianoKeyMin,
+                RangeEdge.Max => AppColors.PianoKeyMax,
+                _ => _defaultColor,
+            };
         }
     }
 }
