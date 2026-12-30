@@ -78,11 +78,11 @@ namespace Assets.Scripts.UI.MelodyUI
         // 演奏シーンにのみ存在する MelodyRangeHighlightBinder が担う。
         private readonly MelodyRangePresenter _rangePresenter = new();
 
-        private bool _isPlayingChord = false;
+        private bool _isPlayingChord;
 
         // 再生権限トークン/バトンの調停は _authority に委譲する。ここではコルーチンの
         // 生存状態だけを持つ（保留バトンの昇格契機を MelodyPlayer 側で選ぶため）。
-        private bool _isPlaybackRunning = false;
+        private bool _isPlaybackRunning;
         private Coroutine _playbackCoroutine;
 
         private void Awake()
@@ -218,8 +218,6 @@ namespace Assets.Scripts.UI.MelodyUI
             _metronomePlayer.PlayOneShot();
         }
 
-        void IMelodyPlaybackContext.NotifyTeacherPlayStatus() => NotifyTeacherPlayStatus();
-
         bool IMelodyPlaybackContext.TryNextAutoKeyChangeRoot(out PianoNote nextKey)
         {
             if (_authority.HasToken && AutoKeyChangeManager.Instance.Current.TryGetLoopStep(out var step))
@@ -243,7 +241,7 @@ namespace Assets.Scripts.UI.MelodyUI
         // 先生は自分が持っていれば true、生徒は自分が持っていなければ true になる。
         // SoundPlayManager のフラグは見ない。先生のトグルは鍵盤を離すとオフに戻るため、
         // 交代待ちの間に離すと、先生側で鳴るのに「先生側ではない」と通知してしまう。
-        // ループ再生中に音源側が切り替わっても表示へ追従できるよう、周ごとに現在状態を通知する。
+        // 音源側が切り替わるときは、バトンを渡してその再生を終えるため、通知は再生の開始時に1回だけでよい。
         private void NotifyTeacherPlayStatus()
         {
             bool hasToken = _authority.HasToken;

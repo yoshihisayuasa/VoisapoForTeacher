@@ -15,7 +15,7 @@ public sealed class PianoScrollController : MonoBehaviour, IPointerDownHandler, 
     [SerializeField] private Button octaveUpButton;
     [SerializeField] private Button octaveDownButton;
 
-    private float _prevDragLocalX = 0f;
+    private float _prevDragLocalX;
 
     private IEnumerator Start()
     {

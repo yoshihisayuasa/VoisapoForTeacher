@@ -6,7 +6,7 @@ namespace Assets.Scripts.UI
     public sealed class MelodyDropSlot : MonoBehaviour, IDropHandler
     {
         private MelodyListBuilder _builder;
-        private int _slotIndex = -1;
+        private int _slotIndex;
 
         public void Initialize(MelodyListBuilder builder, int slotIndex)
         {

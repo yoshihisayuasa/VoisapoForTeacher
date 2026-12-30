@@ -19,7 +19,7 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
         public override IEnumerator Execute(PianoController piano, Melody melody,
                                             PianoNote pressedKey, PlayModeSettings settings)
         {
-            // 1周目。開始時の NotifyTeacherPlayStatus は呼び出し側（PlaySession）が済ませている。
+            // 1周目。
             yield return PlayOnePass(piano, melody, pressedKey, settings);
 
             // 自動転調ループはトークン保持者（音源側）だけが回す。描画側はここに入らず1周で終わる。
@@ -46,7 +46,6 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
                 // 先に消すと、音域端で終わったときに最後に弾いた鍵盤の色が残らない。
                 piano.StopAllKeys(true);
                 Context.AdvanceTo(nextKey);
-                Context.NotifyTeacherPlayStatus();
 
                 yield return PlayOnePass(piano, melody, nextKey, settings);
             }

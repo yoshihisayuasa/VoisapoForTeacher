@@ -30,9 +30,6 @@ namespace Assets.Scripts.UI.MelodyUI.PlayStrategies
         /// <summary>メトロノームを1拍鳴らす。</summary>
         void PlayMetronomeBeat();
 
-        /// <summary>いま鳴らしている側（先生/生徒）を購読者へ通知する。周ごとに呼ぶ。</summary>
-        void NotifyTeacherPlayStatus();
-
         /// <summary>演奏として終了する（演奏済み色は保持、録音停止は遅延）。離鍵停止・自動転調の自然終了で使う。</summary>
         void FinishMelody();
 

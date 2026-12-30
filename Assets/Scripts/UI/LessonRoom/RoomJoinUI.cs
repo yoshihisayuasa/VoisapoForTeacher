@@ -26,7 +26,7 @@ namespace Assets.Scripts.UI.LessonRoom
         [SerializeField] private PhotonRoomJoiner _photonRoomJoiner;
 
         private bool _isJoined;
-        private bool _isBusy = false;
+        private bool _isBusy;
 
         private void Start()
         {

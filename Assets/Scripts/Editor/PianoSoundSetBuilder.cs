@@ -33,7 +33,7 @@ namespace Assets.Scripts.Editor
             }
             var relativeFolderPath = "Assets" + folder[dataPath.Length..];
 
-            // Entriesをリフレクションで取得してクリア・再構築
+            // _entries は private なので、SerializedObject を通して空にし、作り直す
             var so = new SerializedObject(soundSet);
             var entriesProp = so.FindProperty("_entries");
             entriesProp.ClearArray();
@@ -61,7 +61,6 @@ namespace Assets.Scripts.Editor
             }
 
             so.ApplyModifiedProperties();
-            EditorUtility.SetDirty(soundSet);
             AssetDatabase.SaveAssets();
 
             var msg = missing == 0

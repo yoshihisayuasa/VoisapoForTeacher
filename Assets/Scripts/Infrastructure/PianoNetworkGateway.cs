@@ -112,12 +112,8 @@ namespace Assets.Scripts.Infrastructure
             _studentPresenceChanged.OnNext(HasConnectedStudent);
         }
 
+        // ルームにいる間に接続が切れたときも、Photon がこれを呼ぶ。
         public override void OnLeftRoom()
-        {
-            _selfLeftRoom.OnNext(Unit.Default);
-        }
-
-        public override void OnDisconnected(DisconnectCause cause)
         {
             _selfLeftRoom.OnNext(Unit.Default);
         }
