@@ -50,7 +50,7 @@ namespace Assets.Scripts.UI.LessonRoom
             }
             else
             {
-                PhotonNetwork.ConnectUsingSettings();
+                PhotonClientSetup.Connect();
             }
         }
 

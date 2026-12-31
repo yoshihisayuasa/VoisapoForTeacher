@@ -55,7 +55,7 @@ namespace Assets.Scripts.UI.LessonRoom
                 return;
             }
 
-            PhotonNetwork.ConnectUsingSettings();
+            PhotonClientSetup.Connect();
         }
 
         private void OnDestroy()
