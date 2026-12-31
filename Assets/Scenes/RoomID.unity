@@ -190,8 +190,8 @@ MonoBehaviour:
     4. Voisapo\u3068\u901A\u8A71\u30A2\u30D7\u30EA\u3092\u540C\u3058\u30C7\u30D0\u30A4\u30B9\u3067\u4F7F\u3046\u5834\u5408\u306F\u30A4\u30E4\u30DB\u30F3\u5FC5\u9808\n 
     5. iPhone\u306E\u5834\u5408\u3001\u6D88\u97F3\u30E2\u30FC\u30C9\u3092\u89E3\u9664\u3059\u308B"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: f70c4e430d45bdb42941ac408e5c93d3, type: 2}
-  m_sharedMaterial: {fileID: 1779099136830915230, guid: f70c4e430d45bdb42941ac408e5c93d3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cd50f0332a4b1804ba0f670fb09fdf39, type: 2}
+  m_sharedMaterial: {fileID: -6090621051514209440, guid: cd50f0332a4b1804ba0f670fb09fdf39, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -360,8 +360,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u30AA\u30F3\u30E9\u30A4\u30F3\u30EC\u30C3\u30B9\u30F3\u958B\u59CB"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: f70c4e430d45bdb42941ac408e5c93d3, type: 2}
-  m_sharedMaterial: {fileID: 1779099136830915230, guid: f70c4e430d45bdb42941ac408e5c93d3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cd50f0332a4b1804ba0f670fb09fdf39, type: 2}
+  m_sharedMaterial: {fileID: -6090621051514209440, guid: cd50f0332a4b1804ba0f670fb09fdf39, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -711,8 +711,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: 
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: f70c4e430d45bdb42941ac408e5c93d3, type: 2}
-  m_sharedMaterial: {fileID: 1779099136830915230, guid: f70c4e430d45bdb42941ac408e5c93d3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cd50f0332a4b1804ba0f670fb09fdf39, type: 2}
+  m_sharedMaterial: {fileID: -6090621051514209440, guid: cd50f0332a4b1804ba0f670fb09fdf39, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -970,8 +970,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: "\u5BFE\u9762\u30EC\u30C3\u30B9\u30F3\u958B\u59CB"
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: f70c4e430d45bdb42941ac408e5c93d3, type: 2}
-  m_sharedMaterial: {fileID: 1779099136830915230, guid: f70c4e430d45bdb42941ac408e5c93d3, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: cd50f0332a4b1804ba0f670fb09fdf39, type: 2}
+  m_sharedMaterial: {fileID: -6090621051514209440, guid: cd50f0332a4b1804ba0f670fb09fdf39, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
