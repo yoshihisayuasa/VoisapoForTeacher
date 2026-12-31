@@ -5173,7 +5173,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 7839654372499338178, guid: 07406441a45b1e34a8e2a496a12d60c5, type: 3}
       propertyPath: m_Spacing
-      value: 2
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 7839654372499338178, guid: 07406441a45b1e34a8e2a496a12d60c5, type: 3}
       propertyPath: m_ChildControlHeight
