@@ -1039,7 +1039,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: Privacy Policy
+  m_Text: Privacy
 --- !u!1 &1715891092721444499
 GameObject:
   m_ObjectHideFlags: 0
@@ -3356,7 +3356,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 170, y: 36}
+  m_SizeDelta: {x: 92, y: 36}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!222 &2414928971404518716
 CanvasRenderer:
