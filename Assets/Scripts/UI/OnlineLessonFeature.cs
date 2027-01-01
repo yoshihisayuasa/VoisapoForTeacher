@@ -10,8 +10,8 @@ namespace Assets.Scripts.UI
     public sealed class OnlineLessonFeature : MonoBehaviour
     {
         private static readonly LocalizedMessage Notice = new(
-            japanese: "この機能はオンラインレッスンで使えます。",
-            english: "This feature is available in online lessons.");
+            japanese: "この機能はオンラインレッスン限定です。",
+            english: "This feature is only available in online lessons.");
 
         private void Awake()
         {

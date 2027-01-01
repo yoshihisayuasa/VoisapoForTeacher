@@ -85,3 +85,7 @@ crashlytics-build.properties
 # Android の署名鍵。GitHub に上げないよう管理外にする
 *.keystore
 *.jks
+
+# UWP の署名用証明書（秘密鍵入り）。GitHub に上げない
+*.pfx
+*.pfx.meta
