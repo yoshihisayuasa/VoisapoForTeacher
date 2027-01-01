@@ -9,11 +9,23 @@ namespace Assets.Scripts.UI
     /// </summary>
     public static class ScrollWheelInput
     {
-        /// <summary>マウスホイールの縦スクロール量。マウス未接続なら 0。</summary>
+#if UNITY_WSA && !UNITY_EDITOR
+        /// <summary>
+        /// ホイール 1 目盛りで届く値。UWP では、Input System の設定（Uniform Across All Platforms）が効かず、
+        /// Windows の生の値（120）がそのまま届く（Unity 6000.3.10f1 で確認）。
+        /// Unity を更新したら、まだ 120 のままかを確かめる。
+        /// </summary>
+        private const float ValuePerNotch = 120f;
+#else
+        /// <summary>ホイール 1 目盛りで届く値。</summary>
+        private const float ValuePerNotch = 1f;
+#endif
+
+        /// <summary>マウスホイールの縦スクロール量（1 目盛りで 1）。マウス未接続なら 0。</summary>
         public static float ReadScroll()
         {
             var mouse = Mouse.current;
-            return mouse != null ? mouse.scroll.ReadValue().y : 0f;
+            return mouse != null ? mouse.scroll.ReadValue().y / ValuePerNotch : 0f;
         }
 
         /// <summary>Ctrl または Command が押されているか。キーボード未接続なら false。</summary>
