@@ -12,7 +12,7 @@ namespace Assets.Scripts.UI
 #if UNITY_WSA && !UNITY_EDITOR
         /// <summary>
         /// ホイール 1 目盛りで届く値。UWP では、Input System の設定（Uniform Across All Platforms）が効かず、
-        /// Windows の生の値（120）がそのまま届く（Unity 6000.3.10f1 で確認）。
+        /// Windows の生の値（120）がそのまま届く（Unity 6000.3.10f1 と 6000.3.22f1 で確認）。
         /// Unity を更新したら、まだ 120 のままかを確かめる。
         /// </summary>
         private const float ValuePerNotch = 120f;
