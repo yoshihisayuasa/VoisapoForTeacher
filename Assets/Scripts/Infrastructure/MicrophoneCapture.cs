@@ -16,6 +16,7 @@ namespace Assets.Scripts.Infrastructure
     {
         private readonly string _deviceName;
         private readonly IMicrophonePermission _permission;
+        private readonly IMicrophoneList _list;
 
         private AudioClip _buffer;
 
@@ -26,10 +27,11 @@ namespace Assets.Scripts.Infrastructure
         // 開く前は起点が作られないので呼ばれない。
         private System.Func<int> _endPosition;
 
-        public MicrophoneCapture(string deviceName, IMicrophonePermission permission)
+        public MicrophoneCapture(string deviceName, IMicrophonePermission permission, IMicrophoneList list)
         {
             _deviceName = deviceName;
             _permission = permission;
+            _list = list;
         }
 
         /// <summary>選べるマイクの名前。</summary>
@@ -57,7 +59,9 @@ namespace Assets.Scripts.Infrastructure
         /// </summary>
         public bool CanKeepRecording()
         {
-            return Microphone.IsRecording(_deviceName) && _devicesAtOpen.SequenceEqual(AvailableDevices);
+            return !_list.HasMissedChange
+                && Microphone.IsRecording(_deviceName)
+                && _devicesAtOpen.SequenceEqual(AvailableDevices);
         }
 
         /// <summary>
@@ -159,7 +163,7 @@ namespace Assets.Scripts.Infrastructure
         // 既定のマイクは名前を持たず、どれが抜かれたかを見分けられないので、1つでも消えていれば抜かれたとみなす。
         private bool IsAnyDeviceUnplugged()
         {
-            return _devicesAtOpen.Except(AvailableDevices).Any();
+            return _list.HasMissedUnplug || _devicesAtOpen.Except(AvailableDevices).Any();
         }
 
         // 切り出す区間だけを読む。GetData は末尾を越えると先頭に戻って読み続けるので、

@@ -15,6 +15,7 @@ namespace Assets.Scripts.UI
         [SerializeField] private AudioSource _playbackSource;
 
         private IMicrophonePermission _micPermission;
+        private IMicrophoneList _micList;
         private MicrophoneCapture _capture;
 
         // 弾き途中のフレーズの起点（そのとき弾いているフレーズも一緒に持つ）。
@@ -77,6 +78,23 @@ namespace Assets.Scripts.UI
             {
                 return;
             }
+            SwitchDevice(deviceName);
+        }
+
+        /// <summary>
+        /// マイクの一覧を、今つながっているマイクに合わせる。一覧を見せる前に呼ぶ。
+        /// 合わせると開いていたマイクが使えなくなるため、録音が有効なら、選んであるマイクを開き直して続ける。
+        /// </summary>
+        public void RefreshDevices()
+        {
+            if (_micList.Refresh())
+            {
+                SwitchDevice(RecordingDevicePreference.Recall());
+            }
+        }
+
+        private void SwitchDevice(string deviceName)
+        {
             // 開きっぱなしのマイクは切り替え前のデバイスを掴んでいるため、閉じて差し替える。
             // 前のマイクのバッファはもう使わないので破棄する。弾き途中や、歌い終わりを待っているフレーズは捨てられるが、
             // マイクの切り替えは弾いている最中には行わないので問題ない。
@@ -88,7 +106,7 @@ namespace Assets.Scripts.UI
         private void ReplaceCapture(string deviceName)
         {
             _capture.Release();
-            _capture = new MicrophoneCapture(deviceName, _micPermission);
+            _capture = new MicrophoneCapture(deviceName, _micPermission, _micList);
         }
 
         public void ToggleRecording()
@@ -106,8 +124,10 @@ namespace Assets.Scripts.UI
 
         // 使うマイクは開くたびに決め直す。選んだマイクが抜かれていれば、既定のマイクで録る。
         // 抜かれたマイクの名前を持ち続けると開けず、設定画面には「既定のマイク」と出るため選び直すこともできない。
+        // 一覧が古いと抜かれたマイクを選んでしまうため、先に合わせる。
         private bool OpenMic()
         {
+            _micList.Refresh();
             ReplaceCapture(RecordingDevicePreference.Recall());
             return OpenCapture();
         }
@@ -140,7 +160,8 @@ namespace Assets.Scripts.UI
         {
             _playback = new PhrasePlayback(this, _playbackSource, _recordedPhrase, _capturingCount);
             _micPermission = MicrophonePermissionFactory.Create();
-            _capture = new MicrophoneCapture(RecordingDevicePreference.Recall(), _micPermission);
+            _micList = MicrophoneListFactory.Create();
+            _capture = new MicrophoneCapture(RecordingDevicePreference.Recall(), _micPermission, _micList);
             Instance = this;
         }
 

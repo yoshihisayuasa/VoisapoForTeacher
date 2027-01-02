@@ -30,6 +30,7 @@ namespace Assets.Scripts.UI
 
         private void InitializeRecordingDeviceDropdown()
         {
+            PhraseRecorder.Instance.RefreshDevices();
             _recordingDevices = MicrophoneCapture.AvailableDevices;
 
             var options = new List<string> { DefaultDeviceLabel.ForCurrentLanguage() };
