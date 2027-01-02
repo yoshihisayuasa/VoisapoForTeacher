@@ -125,7 +125,15 @@ public sealed class MelodyJsonLoaderTests
         {
             Directory.Delete(TempFilePath);
         }
+        foreach (var brokenPath in FindBrokenFiles())
+        {
+            File.Delete(brokenPath);
+        }
     }
+
+    // 壊れていて脇へよけたファイル。名前の後ろに日時が付く。
+    private static string[] FindBrokenFiles()
+        => Directory.GetFiles(Application.persistentDataPath, TestFileName + ".json.broken-*");
 
     [Test]
     public void 保存できたらtrueを返し読み直せる()
@@ -149,6 +157,61 @@ public sealed class MelodyJsonLoaderTests
 
         Assert.IsFalse(MelodyJsonLoader.TrySaveAllMelodies(TestFileName, new List<SavedMelody>()));
         Assert.AreEqual(1, MelodyJsonLoader.LoadFromJsonResource(TestFileName, TestFileName, MissingSeedName).Count);
+    }
+
+    [Test]
+    public void 保存データがなければ組み込みメロディで作って保存する()
+    {
+        var created = LoadWithSeed();
+
+        Assert.AreEqual(BuiltInCount, created.Count);
+        CollectionAssert.AreEqual(
+            new[] { "Single", "Major Code", "Major& Metronome" },
+            created.Where(e => e.Melody.IsProtected).Select(e => e.Melody.Name).ToArray(),
+            "削除できないメロディ");
+        Assert.IsTrue(File.Exists(TestFilePath));
+    }
+
+    [Test]
+    public void 中身が壊れていたら別名で残して組み込みメロディで作り直す()
+    {
+        const string broken = "{壊れた";
+        File.WriteAllText(TestFilePath, broken);
+        LogAssert.Expect(LogType.Error, new Regex("JSONパースエラー"));
+        LogAssert.Expect(LogType.Error, new Regex("保存データを読めないため作り直します"));
+
+        Assert.AreEqual(BuiltInCount, LoadWithSeed().Count);
+        Assert.AreEqual(broken, File.ReadAllText(FindBrokenFiles().Single()));
+    }
+
+    [Test]
+    public void 読めないメロディが1つあっても残りを読む()
+    {
+        const string readable = "\"Chord\":{\"Intervals\":[0,4,7],\"Beats\":3},\"Notes\":[]";
+        const string unreadable = "\"Chord\":{\"Intervals\":[0,4],\"Beats\":3},\"Notes\":[]";
+        File.WriteAllText(
+            TestFilePath,
+            $"{{\"Melodies\":[{{\"Name\":\"a\",{readable}}},{{\"Name\":\"b\",{unreadable}}},{{\"Name\":\"\",{readable}}},{{\"Name\":\"c\",{readable}}}]}}");
+        LogAssert.Expect(LogType.Error, new Regex("「b」を読み込めないためスキップ"));
+
+        CollectionAssert.AreEqual(new[] { "a", "c" }, LoadWithSeed().Select(e => e.Melody.Name).ToArray());
+    }
+
+    [Test]
+    public void ファイルを開けなければ空の一覧を返し元のファイルに触らない()
+    {
+        MelodyJsonLoader.TrySaveAllMelodies(TestFileName, CreateEntries());
+        string before = File.ReadAllText(TestFilePath);
+        LogAssert.Expect(LogType.Error, new Regex("メロディの読み込みエラー"));
+
+        // ほかのソフトがつかんでいる状態を作る。
+        using (new FileStream(TestFilePath, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            Assert.IsEmpty(LoadWithSeed());
+        }
+
+        Assert.AreEqual(before, File.ReadAllText(TestFilePath));
+        Assert.IsEmpty(FindBrokenFiles());
     }
 
     [Test]
